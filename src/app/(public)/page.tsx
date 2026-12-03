@@ -73,6 +73,7 @@ const testimonials = [
 export default async function PublicHomePage() {
   const featured = await listPublicProducts({
     q: "",
+    textQuery: "",
     selections: {},
     sort: "newest",
     priceRange: "all",

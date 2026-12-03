@@ -31,14 +31,27 @@ export function OrderWhatsAppSheet({ product }: { product: PublicProduct }) {
 
   const leadTime = "7-14 hari kerja";
 
+  const quantityNumber = Number(quantity.replace(/\D/g, ""));
+  const hasQuantity = Number.isFinite(quantityNumber) && quantityNumber > 0;
+  const discountRate =
+    quantityNumber >= 500 ? 0.15 : quantityNumber >= 100 ? 0.1 : quantityNumber >= 50 ? 0.05 : 0;
+  const subtotal = hasQuantity ? product.price * quantityNumber : 0;
+  const discountAmount = Math.round(subtotal * discountRate);
+  const estimatedTotal = subtotal - discountAmount;
+
   function handleContinue() {
     const message = [
       "Halo Bakul Souvenir, saya ingin memesan produk berikut:",
       `Produk: ${product.name}`,
-      `Harga: ${formatRupiah(product.price)} /pcs`,
-      quantity ? `Jumlah: ${quantity}` : null,
+      `Harga satuan: ${formatRupiah(product.price)} /pcs`,
+      hasQuantity ? `Jumlah: ${quantityNumber} pcs` : null,
+      hasQuantity ? `Subtotal: ${formatRupiah(subtotal)}` : null,
+      hasQuantity && discountRate > 0
+        ? `Diskon (${Math.round(discountRate * 100)}%): -${formatRupiah(discountAmount)}`
+        : null,
+      hasQuantity ? `Estimasi total: ${formatRupiah(estimatedTotal)}` : null,
       customText ? `Detail custom: ${customText}` : null,
-      "Mohon info total dan proses pemesanan. Terima kasih.",
+      "Mohon konfirmasi total, material, dan proses pemesanan. Terima kasih.",
     ]
       .filter(Boolean)
       .join("\n");
@@ -134,15 +147,37 @@ export function OrderWhatsAppSheet({ product }: { product: PublicProduct }) {
 
           <div className="border border-[#8bbb92] bg-[#ece5dd] p-4">
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-[#2a835f]">
-              Ringkasan harga
+              Ringkasan harga setelah diskon
             </p>
-            <p className="mt-2 font-heading text-2xl font-semibold text-[#092328]">
-              {formatRupiah(product.price)}
-              <span className="ml-1 text-xs font-normal text-[#1a4241]">/pcs</span>
-            </p>
-            <p className="mt-1 text-xs text-[#1a4241]">
-              Harga dapat berubah mengikuti material, ukuran, jumlah, dan tingkat kerumitan
-              desain.
+            <div className="mt-3 space-y-1.5 text-sm text-[#092328]">
+              <div className="flex items-center justify-between">
+                <span>Harga satuan</span>
+                <span>{formatRupiah(product.price)} /pcs</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Jumlah</span>
+                <span>{hasQuantity ? `${quantityNumber} pcs` : "-"}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Subtotal</span>
+                <span>{hasQuantity ? formatRupiah(subtotal) : "-"}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Diskon {discountRate > 0 ? `(${Math.round(discountRate * 100)}%)` : ""}</span>
+                <span>
+                  {hasQuantity && discountRate > 0 ? `-${formatRupiah(discountAmount)}` : "-"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-[#8bbb92]/40 pt-2 font-semibold">
+                <span>Estimasi total</span>
+                <span className="font-heading text-xl">
+                  {hasQuantity ? formatRupiah(estimatedTotal) : formatRupiah(product.price)}
+                </span>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-[#1a4241]">
+              Diskon kuantitas berlaku untuk 50 pcs (5%), 100 pcs (10%), dan 500+ pcs
+              (15%). Harga final dikonfirmasi oleh tim kami.
             </p>
           </div>
         </div>

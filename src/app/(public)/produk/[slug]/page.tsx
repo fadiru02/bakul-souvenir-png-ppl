@@ -56,6 +56,9 @@ export async function generateMetadata({
       description,
       type: "website",
       url: path,
+      ...(product.primaryImageUrl
+        ? { images: [{ url: product.primaryImageUrl }] }
+        : {}),
     },
   };
 }
@@ -67,6 +70,7 @@ function ProductDetail({ product }: { product: PublicProduct }) {
     "@type": "Product",
     name: product.name,
     description: product.description,
+    ...(product.primaryImageUrl ? { image: product.primaryImageUrl } : {}),
     sku: product.id,
     url: productUrl,
     brand: {
@@ -113,20 +117,45 @@ function ProductDetail({ product }: { product: PublicProduct }) {
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
         {/* Gallery */}
         <div className="space-y-4">
-          <ImagePlaceholder
-            className="aspect-square w-full border border-[#8bbb92]"
-            label={product.name}
-            variant="warm"
-          />
+          {product.images[0]?.url ? (
+            <img
+              src={product.images[0].url}
+              alt={product.images[0].alt ?? product.name}
+              className="aspect-square w-full border border-[#8bbb92] object-cover"
+            />
+          ) : (
+            <ImagePlaceholder
+              className="aspect-square w-full border border-[#8bbb92]"
+              label={product.name}
+              variant="warm"
+            />
+          )}
           <div className="grid grid-cols-3 gap-3">
-            {[0, 1, 2].map((index) => (
-              <ImagePlaceholder
-                key={index}
-                className="aspect-square w-full border border-[#8bbb92]"
-                label=""
-                variant={index === 0 ? "teal" : index === 1 ? "sage" : "dark"}
-              />
-            ))}
+            {[1, 2, 3].map((index) => {
+              const image = product.images[index];
+
+              if (image?.url) {
+                return (
+                  <img
+                    key={image.url}
+                    src={image.url}
+                    alt={image.alt ?? product.name}
+                    className="aspect-square w-full border border-[#8bbb92] object-cover"
+                  />
+                );
+              }
+
+              return (
+                <ImagePlaceholder
+                  key={index}
+                  className="aspect-square w-full border border-[#8bbb92]"
+                  label=""
+                  variant={
+                    index === 1 ? "teal" : index === 2 ? "sage" : "dark"
+                  }
+                />
+              );
+            })}
           </div>
         </div>
 

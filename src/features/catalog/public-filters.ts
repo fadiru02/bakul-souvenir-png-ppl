@@ -25,39 +25,88 @@ function firstValue(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function readValues(value: string | string[] | undefined) {
-  return (Array.isArray(value) ? value : [value])
-    .filter((item): item is string => Boolean(item))
-    .flatMap((item) => item.split(","))
-    .map((item) => item.trim())
-    .filter(Boolean);
+
+function normalizeValue(value: string) {
+  return value.trim().toLowerCase().replace(/\\s+/g, " ");
+}
+
+function findGroup(groups: PublicFilterGroup[], query: string) {
+  const normalizedQuery = normalizeValue(query);
+
+  return groups.find((group) => {
+    if (normalizeValue(group.key) === normalizedQuery) {
+      return true;
+    }
+
+    return normalizeValue(group.label) === normalizedQuery;
+  });
+}
+
+function findOption(group: PublicFilterGroup, query: string) {
+  const normalizedQuery = normalizeValue(query);
+
+  return group.options.find((option) => {
+    if (normalizeValue(option.slug) === normalizedQuery) {
+      return true;
+    }
+
+    return normalizeValue(option.label) === normalizedQuery;
+  });
 }
 
 export function parsePublicProductFilters(
   params: Record<string, string | string[] | undefined>,
   groups: PublicFilterGroup[],
 ): PublicProductFilters {
+  const rawQ = (firstValue(params.q) ?? "").trim().slice(0, 300);
   const selections: Record<string, string[]> = {};
+  const textParts: string[] = [];
 
-  for (const group of groups) {
-    const availableSlugs = group.options.map((option) => option.slug);
-    const selectedSlugs = new Set(readValues(params[group.key]));
-    const values = availableSlugs.filter((slug) => selectedSlugs.has(slug));
+  for (const segment of rawQ.split(";")) {
+    const trimmed = segment.trim();
 
-    if (values.length === 0) {
+    if (!trimmed) {
       continue;
     }
 
-    selections[group.key] =
-      group.type === "SINGLE_SELECT" ? values.slice(0, 1) : values;
+    const colonIndex = trimmed.indexOf(":");
+
+    if (colonIndex > 0) {
+      const groupQuery = trimmed.slice(0, colonIndex).trim();
+      const valueQuery = trimmed.slice(colonIndex + 1).trim();
+      const group = findGroup(groups, groupQuery);
+
+      if (group && valueQuery) {
+        const option = findOption(group, valueQuery);
+
+        if (option) {
+          if (!selections[group.key]) {
+            selections[group.key] = [];
+          }
+
+          if (group.type === "SINGLE_SELECT") {
+            selections[group.key] = [option.slug];
+          } else if (!selections[group.key].includes(option.slug)) {
+            selections[group.key].push(option.slug);
+          }
+
+          continue;
+        }
+      }
+    }
+
+    textParts.push(trimmed);
   }
+
+  const textQuery = textParts.join(" ").trim().slice(0, 100);
 
   const rawSort = firstValue(params.sort);
   const rawPriceRange = firstValue(params.priceRange);
   const rawPage = Number(firstValue(params.page) ?? "1");
 
   return {
-    q: (firstValue(params.q) ?? "").trim().slice(0, 100),
+    q: rawQ.slice(0, 300),
+    textQuery,
     selections,
     sort:
       rawSort && sorts.has(rawSort as PublicProductSort)
@@ -131,4 +180,68 @@ export function removeCatalogSelection(
   );
 
   return buildCatalogHref(filters, { selections, page: 1 });
+}
+
+export function removeCatalogFilterToken(
+  filters: PublicProductFilters,
+  groups: PublicFilterGroup[],
+  groupKey: string,
+  optionSlug: string,
+) {
+  const group = groups.find((item) => item.key === groupKey);
+  const option = group?.options.find((item) => item.slug === optionSlug);
+
+  const remaining = filters.q
+    .split(";")
+    .map((segment) => segment.trim())
+    .filter((segment) => {
+      if (!segment) {
+        return false;
+      }
+
+      const colonIndex = segment.indexOf(":");
+
+      if (colonIndex <= 0) {
+        return true;
+      }
+
+      const groupQuery = normalizeValue(segment.slice(0, colonIndex));
+      const valueQuery = normalizeValue(segment.slice(colonIndex + 1));
+      const groupMatches =
+        groupQuery === normalizeValue(groupKey) ||
+        (group ? groupQuery === normalizeValue(group.label) : false);
+      const valueMatches =
+        valueQuery === normalizeValue(optionSlug) ||
+        (option ? valueQuery === normalizeValue(option.label) : false);
+
+      return !(groupMatches && valueMatches);
+    });
+
+  return buildCatalogHref(filters, { q: remaining.join("; ").trim(), page: 1 });
+}
+
+export function removeCatalogTextQuery(
+  filters: PublicProductFilters,
+  groups: PublicFilterGroup[],
+) {
+  const remaining = filters.q
+    .split(";")
+    .map((segment) => segment.trim())
+    .filter((segment) => {
+      if (!segment) {
+        return false;
+      }
+
+      const colonIndex = segment.indexOf(":");
+
+      if (colonIndex <= 0) {
+        return false;
+      }
+
+      const group = findGroup(groups, segment.slice(0, colonIndex).trim());
+
+      return Boolean(group);
+    });
+
+  return buildCatalogHref(filters, { q: remaining.join("; ").trim(), page: 1 });
 }

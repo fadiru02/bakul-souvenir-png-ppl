@@ -5,6 +5,10 @@ import { redirect } from "next/navigation";
 
 import { requireAdmin } from "@/features/auth/dal";
 import { prisma } from "@/lib/prisma";
+import {
+  deleteUploadedFile,
+  saveProductImage,
+} from "@/lib/uploads";
 
 import { productSlugExists } from "./admin-repository";
 import { CATALOG_CACHE_TAGS } from "./cache-tags";
@@ -58,8 +62,15 @@ export async function createProduct(
     return { error: optionSelection.message };
   }
 
+  const imageFiles = formData
+    .getAll("images")
+    .filter((value): value is File => value instanceof File && value.size > 0);
+  const primaryImageId = String(formData.get("primaryImageId") ?? "");
+
+  let product: { id: string };
+
   try {
-    await prisma.product.create({
+    product = await prisma.product.create({
       data: {
         name: parsed.data.name,
         slug: parsed.data.slug,
@@ -70,7 +81,32 @@ export async function createProduct(
           create: optionSelection.optionIds.map((optionId) => ({ optionId })),
         },
       },
+      select: { id: true },
     });
+  } catch (error) {
+    return mutationError(error);
+  }
+
+  try {
+    const imageRecords = [];
+
+    for (let index = 0; index < imageFiles.length; index += 1) {
+      const url = await saveProductImage(imageFiles[index], product.id);
+
+      imageRecords.push({
+        productId: product.id,
+        url,
+        alt: null,
+        isPrimary:
+          primaryImageId === `new:${index}` ||
+          (primaryImageId === "" && index === 0),
+        sortOrder: index,
+      });
+    }
+
+    if (imageRecords.length > 0) {
+      await prisma.productImage.createMany({ data: imageRecords });
+    }
   } catch (error) {
     return mutationError(error);
   }
@@ -102,6 +138,14 @@ export async function updateProduct(
     return { error: optionSelection.message };
   }
 
+  const existingImageIds = formData.getAll("existingImageIds").map(String);
+  const existingImageAlts = formData.getAll("existingImageAlt").map(String);
+  const deletedImageIds = formData.getAll("deleteImageIds").map(String);
+  const primaryImageId = String(formData.get("primaryImageId") ?? "");
+  const imageFiles = formData
+    .getAll("images")
+    .filter((value): value is File => value instanceof File && value.size > 0);
+
   try {
     await prisma.$transaction([
       prisma.productFilterValue.deleteMany({ where: { productId: id } }),
@@ -127,6 +171,74 @@ export async function updateProduct(
     return mutationError(error);
   }
 
+  try {
+    const deletedSet = new Set(deletedImageIds);
+    const imagesToDelete = await prisma.productImage.findMany({
+      where: { productId: id, id: { in: deletedImageIds } },
+      select: { url: true },
+    });
+
+    for (const image of imagesToDelete) {
+      await deleteUploadedFile(image.url);
+    }
+
+    if (deletedImageIds.length > 0) {
+      await prisma.productImage.deleteMany({
+        where: { productId: id, id: { in: deletedImageIds } },
+      });
+    }
+
+    for (let index = 0; index < existingImageIds.length; index += 1) {
+      const imageId = existingImageIds[index];
+
+      if (deletedSet.has(imageId)) {
+        continue;
+      }
+
+      await prisma.productImage.update({
+        where: { id: imageId },
+        data: {
+          alt: existingImageAlts[index]?.trim() || null,
+          sortOrder: index,
+          isPrimary: primaryImageId === imageId,
+        },
+      });
+    }
+
+    const newImageRecords = [];
+
+    for (let index = 0; index < imageFiles.length; index += 1) {
+      const url = await saveProductImage(imageFiles[index], id);
+
+      newImageRecords.push({
+        productId: id,
+        url,
+        alt: null,
+        isPrimary: primaryImageId === `new:${index}`,
+        sortOrder: existingImageIds.length + index,
+      });
+    }
+
+    if (newImageRecords.length > 0) {
+      await prisma.productImage.createMany({ data: newImageRecords });
+    }
+
+    const finalImages = await prisma.productImage.findMany({
+      where: { productId: id },
+      orderBy: { sortOrder: "asc" },
+      select: { id: true, isPrimary: true },
+    });
+
+    if (finalImages.length > 0 && !finalImages.some((image) => image.isPrimary)) {
+      await prisma.productImage.update({
+        where: { id: finalImages[0].id },
+        data: { isPrimary: true },
+      });
+    }
+  } catch (error) {
+    return mutationError(error);
+  }
+
   revalidateCatalog();
   redirect("/admin/produk?saved=updated");
 }
@@ -134,12 +246,21 @@ export async function updateProduct(
 export async function deleteProduct(id: string) {
   await requireAdmin();
 
+  const images = await prisma.productImage.findMany({
+    where: { productId: id },
+    select: { url: true },
+  });
+
   try {
     await prisma.product.delete({ where: { id } });
   } catch (error) {
     if (!isPrismaKnownError(error, "P2025")) {
       redirect("/admin/produk?error=delete");
     }
+  }
+
+  for (const image of images) {
+    await deleteUploadedFile(image.url);
   }
 
   revalidateCatalog();

@@ -68,6 +68,11 @@ export async function listAdminProducts(
       price: true,
       status: true,
       updatedAt: true,
+      images: {
+        orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
+        take: 1,
+        select: { url: true },
+      },
       filterValues: {
         select: {
           option: {
@@ -97,6 +102,7 @@ export async function listAdminProducts(
         label: value.option.label,
         slug: value.option.slug,
       })),
+    primaryImageUrl: product.images[0]?.url ?? null,
   }));
 
   return {
@@ -145,6 +151,16 @@ export async function getProductFormValues(
       description: true,
       price: true,
       status: true,
+      images: {
+        orderBy: [{ sortOrder: "asc" }],
+        select: {
+          id: true,
+          url: true,
+          alt: true,
+          isPrimary: true,
+          sortOrder: true,
+        },
+      },
       filterValues: {
         select: { optionId: true },
       },
@@ -163,6 +179,13 @@ export async function getProductFormValues(
     price: product.price,
     status: product.status,
     optionIds: product.filterValues.map((value) => value.optionId),
+    images: product.images.map((image) => ({
+      id: image.id,
+      url: image.url,
+      alt: image.alt,
+      isPrimary: image.isPrimary,
+      sortOrder: image.sortOrder,
+    })),
   };
 }
 

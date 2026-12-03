@@ -77,16 +77,25 @@ export function ProductTable({ products }: { products: AdminProductRow[] }) {
             {products.map((product) => (
               <TableRow key={product.id}>
                 <TableCell>
-                  <div className="min-w-0">
-                    <Link
-                      href={`/admin/produk/${product.id}/edit`}
-                      className="font-medium hover:underline"
-                    >
-                      {product.name}
-                    </Link>
-                    <p className="truncate text-xs text-muted-foreground">
-                      /{product.slug}
-                    </p>
+                  <div className="flex items-center gap-3">
+                    {product.primaryImageUrl ? (
+                      <img
+                        src={product.primaryImageUrl}
+                        alt={product.name}
+                        className="h-10 w-10 rounded-md object-cover"
+                      />
+                    ) : null}
+                    <div className="min-w-0">
+                      <Link
+                        href={`/admin/produk/${product.id}/edit`}
+                        className="font-medium hover:underline"
+                      >
+                        {product.name}
+                      </Link>
+                      <p className="truncate text-xs text-muted-foreground">
+                        /{product.slug}
+                      </p>
+                    </div>
                   </div>
                 </TableCell>
                 <TableCell className="font-mono text-sm">

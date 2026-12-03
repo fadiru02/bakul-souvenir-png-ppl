@@ -20,7 +20,7 @@ export function ProductCard({ product }: { product: PublicProduct }) {
   const tags =
     product.filterGroups.find((group) => group.key === "tag")?.options ?? [];
   const primaryTag = tags[0];
-  const category = product.filterGroups.find((group) => group.key !== "tag");
+  const categoryLabel = primaryTag?.label ?? "Produk";
 
   const whatsappMessage = encodeURIComponent(
     `Halo Bakul Souvenir, saya tertarik dengan ${product.name} (${formatRupiah(product.price)}). Mohon info lebih lanjut.`,
@@ -29,34 +29,37 @@ export function ProductCard({ product }: { product: PublicProduct }) {
 
   return (
     <Card className="h-full pt-0">
-      <div className="relative">
-        <ImagePlaceholder
-          className="aspect-square w-full"
-          label={product.name}
-          variant="warm"
-        />
-        {primaryTag ? (
-          <Badge className="absolute top-3 left-3 bg-[#2a835f] text-white">
-            {primaryTag.label}
-          </Badge>
-        ) : null}
-      </div>
+      <Link href={`/produk/${product.slug}`} className="block">
+        <div className="relative">
+          {product.primaryImageUrl ? (
+            <img
+              src={product.primaryImageUrl}
+              alt={product.name}
+              className="aspect-square w-full object-cover"
+            />
+          ) : (
+            <ImagePlaceholder
+              className="aspect-square w-full"
+              label={product.name}
+              variant="warm"
+            />
+          )}
+          {primaryTag ? (
+            <Badge className="absolute top-3 left-3 bg-[#2a835f] text-white">
+              {primaryTag.label}
+            </Badge>
+          ) : null}
+        </div>
 
-      <CardHeader className="space-y-1">
-        {category ? (
+        <CardHeader className="mt-3 space-y-1.5">
           <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#2a835f]">
-            {category.label}
+            {categoryLabel}
           </p>
-        ) : null}
-        <CardTitle className="font-heading text-lg leading-snug">
-          <Link
-            href={`/produk/${product.slug}`}
-            className="hover:text-[#12544f]"
-          >
+          <CardTitle className="font-heading text-lg leading-snug text-[#092328] hover:text-[#12544f]">
             {product.name}
-          </Link>
-        </CardTitle>
-      </CardHeader>
+          </CardTitle>
+        </CardHeader>
+      </Link>
 
       <CardContent className="mt-auto">
         <p className="font-heading text-xl font-semibold tracking-tight text-[#092328]">

@@ -30,6 +30,7 @@ export type AdminProductRow = {
   status: AdminProductStatus;
   updatedAt: Date;
   tags: ProductTag[];
+  primaryImageUrl: string | null;
 };
 
 export type AdminProductList = {
@@ -63,6 +64,13 @@ export type ProductFormValues = {
   price: number;
   status: AdminProductStatus;
   optionIds: string[];
+  images: {
+    id: string;
+    url: string;
+    alt: string | null;
+    isPrimary: boolean;
+    sortOrder: number;
+  }[];
 };
 
 export type FilterGroupRow = {

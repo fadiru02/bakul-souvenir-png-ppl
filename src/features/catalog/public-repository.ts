@@ -19,6 +19,13 @@ const productSelect = {
   slug: true,
   description: true,
   price: true,
+  images: {
+    orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
+    select: {
+      url: true,
+      alt: true,
+    },
+  },
   filterValues: {
     where: {
       option: {
@@ -119,6 +126,11 @@ function mapProduct(product: ProductPayload): PublicProduct {
     slug: product.slug,
     description: product.description,
     price: product.price,
+    primaryImageUrl: product.images[0]?.url ?? null,
+    images: product.images.map((image) => ({
+      url: image.url,
+      alt: image.alt,
+    })),
     filterGroups,
   };
 }
@@ -130,12 +142,12 @@ function buildProductWhere(
 
   return {
     status: "ACTIVE",
-    ...(filters.q
+    ...(filters.textQuery
       ? {
           OR: [
-            { name: { contains: filters.q } },
-            { slug: { contains: filters.q } },
-            { description: { contains: filters.q } },
+            { name: { contains: filters.textQuery } },
+            { slug: { contains: filters.textQuery } },
+            { description: { contains: filters.textQuery } },
           ],
         }
       : {}),

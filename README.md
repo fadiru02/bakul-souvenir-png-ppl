@@ -15,6 +15,8 @@ produk serta filter tersebut.
 - Landing page publik di domain utama.
 - Katalog publik di `/produk`: pencarian, filter, pengurutan, pagination, dan
   halaman detail `/produk/[slug]`.
+- Generator pesan WhatsApp di halaman detail untuk jumlah, detail custom, dan
+  estimasi harga setelah diskon kuantitas.
 - Cache katalog publik dengan tag `catalog:products` dan `catalog:filters`;
   perubahan dari admin langsung memperbarui cache lewat `updateTag()`.
 - Panel admin terpisah di subdomain `admin`.
@@ -33,7 +35,7 @@ produk serta filter tersebut.
 - MySQL 8 + Prisma 7.10.1 (`@prisma/adapter-mariadb`, driver `mariadb`)
 - Auth database-session (`bcryptjs`, tabel `Session`)
 - Zod 4 + Server Actions + `useActionState`
-- shadcn/ui base Radix (preset `nova`), Tailwind CSS 4, Lucide, Plus Jakarta Sans
+- shadcn/ui base Radix (preset `nova`), Tailwind CSS 4, Lucide, Geist + Playfair Display
 
 ## Prasyarat
 

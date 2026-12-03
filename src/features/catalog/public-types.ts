@@ -8,6 +8,7 @@ export type PublicProductPriceRange = "all" | "lt25" | "25to75" | "gt75";
 
 export type PublicProductFilters = {
   q: string;
+  textQuery: string;
   selections: Record<string, string[]>;
   sort: PublicProductSort;
   priceRange: PublicProductPriceRange;
@@ -43,6 +44,11 @@ export type PublicProduct = {
   slug: string;
   description: string;
   price: number;
+  primaryImageUrl: string | null;
+  images: {
+    url: string;
+    alt: string | null;
+  }[];
   filterGroups: PublicProductFilterGroup[];
 };
 

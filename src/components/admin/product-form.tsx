@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
-import { LoaderCircle, Save } from "lucide-react";
+import { LoaderCircle, Save, Trash2 } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -73,6 +73,8 @@ function SubmitBar() {
 
 const initialState: FormState = {};
 
+type ExistingImage = NonNullable<ProductFormValues["images"]>[number];
+
 export function ProductForm({
   product,
   groups,
@@ -84,10 +86,57 @@ export function ProductForm({
   const [slug, setSlug] = useState(product?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(product));
   const selectedIds = new Set(product?.optionIds ?? []);
+
+  const [existingImages, setExistingImages] = useState<ExistingImage[]>(
+    product?.images ?? [],
+  );
+  const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
+  const [primaryImageId, setPrimaryImageId] = useState<string>(
+    product?.images?.find((image) => image.isPrimary)?.id ?? "",
+  );
+
   const action = product
     ? updateProduct.bind(null, product.id)
     : createProduct;
   const [state, formAction] = useActionState(action, initialState);
+
+  function moveImage(index: number, direction: -1 | 1) {
+    setExistingImages((current) => {
+      const nextIndex = index + direction;
+
+      if (nextIndex < 0 || nextIndex >= current.length) {
+        return current;
+      }
+
+      const next = [...current];
+      const item = next[index];
+      next[index] = next[nextIndex];
+      next[nextIndex] = item;
+
+      return next;
+    });
+  }
+
+  function removeImage(image: ExistingImage) {
+    setExistingImages((current) =>
+      current.filter((item) => item.id !== image.id),
+    );
+    setRemovedImageIds((current) =>
+      current.includes(image.id) ? current : [...current, image.id],
+    );
+
+    if (primaryImageId === image.id) {
+      setPrimaryImageId("");
+    }
+  }
+
+  function updateImageAlt(id: string, alt: string) {
+    setExistingImages((current) =>
+      current.map((image) =>
+        image.id === id ? { ...image, alt } : image,
+      ),
+    );
+  }
 
   return (
     <form action={formAction} className="space-y-5">
@@ -97,6 +146,34 @@ export function ProductForm({
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>
       ) : null}
+
+      {removedImageIds.map((id) => (
+        <input key={id} type="hidden" name="deleteImageIds" value={id} />
+      ))}
+
+      {existingImages.map((image) => (
+        <input
+          key={`id-${image.id}`}
+          type="hidden"
+          name="existingImageIds"
+          value={image.id}
+        />
+      ))}
+
+      {existingImages.map((image) => (
+        <input
+          key={`alt-${image.id}`}
+          type="hidden"
+          name="existingImageAlt"
+          value={image.alt ?? ""}
+        />
+      ))}
+
+      <input
+        type="hidden"
+        name="primaryImageId"
+        value={primaryImageId}
+      />
 
       <Card>
         <CardHeader>
@@ -203,6 +280,102 @@ export function ProductForm({
               </NativeSelectOption>
             </NativeSelect>
             <FieldError messages={state.fieldErrors?.status} />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Foto produk</CardTitle>
+          <CardDescription>
+            Bisa lebih dari satu. Atur urutan, alt text, dan gambar utama.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {existingImages.length > 0 ? (
+            <div className="space-y-3">
+              {existingImages.map((image, index) => (
+                <div
+                  key={image.id}
+                  className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center"
+                >
+                  <img
+                    src={image.url}
+                    alt={image.alt ?? name}
+                    className="h-20 w-20 rounded-md object-cover"
+                  />
+                  <div className="flex-1 space-y-2">
+                    <Input
+                      name="existingImageAlt"
+                      value={image.alt ?? ""}
+                      onChange={(event) =>
+                        updateImageAlt(image.id, event.target.value)
+                      }
+                      placeholder="Alt text (opsional)"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={
+                          primaryImageId === image.id ? "default" : "outline"
+                        }
+                        onClick={() => setPrimaryImageId(image.id)}
+                      >
+                        {primaryImageId === image.id
+                          ? "Gambar utama"
+                          : "Jadikan utama"}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => moveImage(index, -1)}
+                        disabled={index === 0}
+                      >
+                        Naik
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => moveImage(index, 1)}
+                        disabled={index === existingImages.length - 1}
+                      >
+                        Turun
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => removeImage(image)}
+                      >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                        Hapus
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Belum ada foto. Upload foto baru di bawah.
+            </p>
+          )}
+
+          <div className="space-y-2">
+            <Label htmlFor="images">Upload foto baru</Label>
+            <Input
+              id="images"
+              name="images"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+            />
+            <p className="text-xs text-muted-foreground">
+              Format JPG, PNG, WebP. Maksimal 5 MB per file.
+            </p>
           </div>
         </CardContent>
       </Card>
