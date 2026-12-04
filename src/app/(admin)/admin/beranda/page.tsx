@@ -18,6 +18,7 @@ import {
   listAdminFeaturedProducts,
   listAdminHomepageDocuments,
 } from "@/features/site/admin-repository";
+import { requireAdmin } from "@/features/auth/dal";
 
 export const instant = false;
 
@@ -51,6 +52,7 @@ export default async function AdminBerandaPage({
 }) {
   const params = await searchParams;
   await connection();
+  await requireAdmin();
 
   const [settings, documents, featured] = await Promise.all([
     getAdminSiteSettings(),

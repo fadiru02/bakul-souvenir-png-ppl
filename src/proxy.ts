@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { prisma } from "@/lib/prisma";
+
 const DEFAULT_ADMIN_HOST = "admin.localhost";
 const DEFAULT_PUBLIC_HOST = "localhost";
 const DEFAULT_ADMIN_URL = "http://admin.localhost:3000";
@@ -30,7 +32,21 @@ function isAdminPath(pathname: string) {
   return pathname === "/admin" || pathname.startsWith("/admin/");
 }
 
-export function proxy(request: NextRequest) {
+function extractProductSlug(pathname: string) {
+  const match = pathname.match(/^\/produk\/([^/]+)$/);
+
+  if (!match) {
+    return null;
+  }
+
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return "";
+  }
+}
+
+export async function proxy(request: NextRequest) {
   const hostname = getHostname(request);
   const { pathname, search } = request.nextUrl;
 
@@ -59,6 +75,23 @@ export function proxy(request: NextRequest) {
 
   if (isAdminPath(pathname)) {
     return NextResponse.redirect(new URL(`${pathname}${search}`, adminUrl), 308);
+  }
+
+  const slug = extractProductSlug(pathname);
+
+  if (slug !== null) {
+    const activeProduct = slug
+      ? await prisma.product.findFirst({
+          where: { slug, status: "ACTIVE" },
+          select: { id: true },
+        })
+      : null;
+
+    if (!activeProduct) {
+      return NextResponse.rewrite(new URL("/__not-found", request.url), {
+        status: 404,
+      });
+    }
   }
 
   return NextResponse.next();

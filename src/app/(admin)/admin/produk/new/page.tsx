@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { ProductForm } from "@/components/admin/product-form";
 import { Button } from "@/components/ui/button";
 import { listGroupsWithOptions } from "@/features/catalog/admin-repository";
+import { requireAdmin } from "@/features/auth/dal";
 
 export const instant = false;
 
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 
 export default async function NewProductPage() {
   await connection();
+  await requireAdmin();
   const groups = await listGroupsWithOptions();
 
   return (

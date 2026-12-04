@@ -9,6 +9,7 @@ import { HomepageDocumentTable } from "@/components/admin/homepage-document-tabl
 import { PageHeader } from "@/components/admin/page-header";
 import { Button } from "@/components/ui/button";
 import { listAdminHomepageDocuments } from "@/features/site/admin-repository";
+import { requireAdmin } from "@/features/auth/dal";
 
 export const instant = false;
 
@@ -51,6 +52,7 @@ export default async function HomepageDocumentsPage({
 }) {
   const params = await searchParams;
   await connection();
+  await requireAdmin();
   const documents = await listAdminHomepageDocuments();
   const flash = getFlash(params);
 

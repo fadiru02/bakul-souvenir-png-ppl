@@ -12,6 +12,7 @@ import {
   listAdminFeaturedProducts,
   listFeaturedProductCandidates,
 } from "@/features/site/admin-repository";
+import { requireAdmin } from "@/features/auth/dal";
 
 export const instant = false;
 
@@ -54,6 +55,7 @@ export default async function FeaturedProductsPage({
 }) {
   const params = await searchParams;
   await connection();
+  await requireAdmin();
 
   const [featured, candidates] = await Promise.all([
     listAdminFeaturedProducts(),

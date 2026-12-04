@@ -14,6 +14,7 @@ import {
   listTagOptions,
 } from "@/features/catalog/admin-repository";
 import { parseAdminProductFilters } from "@/features/catalog/admin-filters";
+import { requireAdmin } from "@/features/auth/dal";
 
 export const instant = false;
 
@@ -60,6 +61,7 @@ export default async function ProductsPage({
   const params = await searchParams;
   const filters = parseAdminProductFilters(params);
   await connection();
+  await requireAdmin();
   const [productList, tags] = await Promise.all([
     listAdminProducts(filters),
     listTagOptions(),

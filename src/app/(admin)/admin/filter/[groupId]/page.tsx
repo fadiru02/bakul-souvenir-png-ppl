@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getFilterGroupDetail } from "@/features/catalog/admin-repository";
+import { requireAdmin } from "@/features/auth/dal";
 
 export const instant = false;
 
@@ -31,6 +32,7 @@ export default async function FilterDetailPage({
 }) {
   const [{ groupId }, query] = await Promise.all([params, searchParams]);
   await connection();
+  await requireAdmin();
   const group = await getFilterGroupDetail(groupId);
 
   if (!group) {

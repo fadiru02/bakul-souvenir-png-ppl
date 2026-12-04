@@ -13,6 +13,7 @@ import {
   getProductFormValues,
   listGroupsWithOptions,
 } from "@/features/catalog/admin-repository";
+import { requireAdmin } from "@/features/auth/dal";
 
 export const instant = false;
 
@@ -27,6 +28,7 @@ export default async function EditProductPage({
 }) {
   const { id } = await params;
   await connection();
+  await requireAdmin();
   const [product, groups] = await Promise.all([
     getProductFormValues(id),
     listGroupsWithOptions(),

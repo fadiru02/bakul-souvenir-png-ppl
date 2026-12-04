@@ -6,6 +6,7 @@ import { FilterGroupTable } from "@/components/admin/filter-group-table";
 import { FlashMessage } from "@/components/admin/flash-message";
 import { PageHeader } from "@/components/admin/page-header";
 import { listFilterGroups } from "@/features/catalog/admin-repository";
+import { requireAdmin } from "@/features/auth/dal";
 
 export const instant = false;
 
@@ -51,6 +52,7 @@ export default async function FilterPage({
 }) {
   const params = await searchParams;
   await connection();
+  await requireAdmin();
   const groups = await listFilterGroups();
   const flash = getFlash(params);
 
