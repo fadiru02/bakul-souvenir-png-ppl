@@ -20,9 +20,12 @@ export default function PublicLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="public-theme flex min-h-svh flex-col bg-background text-foreground">
+    <div className="public-theme flex min-h-svh flex-col bg-page text-ink">
+      <a href="#main-content" className="skip-link">
+        Lewati ke konten utama
+      </a>
       <PublicHeader />
-      <main className="flex-1">{children}</main>
+      <main id="main-content" className="flex-1">{children}</main>
       <PublicFooter />
     </div>
   );

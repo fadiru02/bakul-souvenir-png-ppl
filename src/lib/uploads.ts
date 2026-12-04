@@ -42,7 +42,10 @@ export function resolveUploadPath(url: string) {
   return filePath;
 }
 
-export async function saveProductImage(file: File, productId: string) {
+export async function saveImage(
+  file: File,
+  options: { folder: string; prefix: string },
+) {
   if (!(file instanceof File) || file.size === 0) {
     throw new Error("File gambar tidak valid.");
   }
@@ -57,12 +60,15 @@ export async function saveProductImage(file: File, productId: string) {
     throw new Error("Format gambar harus JPG, PNG, atau WebP.");
   }
 
+  const folder = options.folder.replace(/[^a-z0-9/_-]/gi, "");
+  const prefix = options.prefix.replace(/[^a-z0-9_-]/gi, "") || "file";
+
   const uploadDir = getUploadDir();
-  const targetDir = path.join(/* turbopackIgnore: true */ uploadDir, "products");
+  const targetDir = path.join(/* turbopackIgnore: true */ uploadDir, folder);
 
   await mkdir(targetDir, { recursive: true });
 
-  const safeBaseName = `${productId}-${Date.now()}-${Math.random()
+  const safeBaseName = `${prefix}-${Date.now()}-${Math.random()
     .toString(36)
     .slice(2, 10)}`;
   const fileName = `${safeBaseName}${extension}`;
@@ -71,7 +77,11 @@ export async function saveProductImage(file: File, productId: string) {
   const buffer = Buffer.from(await file.arrayBuffer());
   await writeFile(filePath, buffer);
 
-  return `/uploads/products/${fileName}`;
+  return `/uploads/${folder}/${fileName}`;
+}
+
+export async function saveProductImage(file: File, productId: string) {
+  return saveImage(file, { folder: "products", prefix: productId });
 }
 
 export async function deleteUploadedFile(url: string) {

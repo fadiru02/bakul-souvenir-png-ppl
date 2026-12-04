@@ -22,22 +22,22 @@ export function CatalogPagination({
   const pages = Array.from({ length: list.totalPages }, (_, index) => index + 1);
 
   return (
-    <div className="flex flex-col gap-3 border-t border-[#8bbb92]/40 pt-6 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm text-[#1a4241]">
+    <div className="flex flex-col gap-3 border-t border-forest/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm text-ink/60">
         Menampilkan {(list.page - 1) * list.pageSize + 1}–
         {Math.min(list.page * list.pageSize, list.total)} dari {list.total} produk
       </p>
 
       <div className="flex items-center gap-2">
         {list.page > 1 ? (
-          <Button asChild variant="outline" size="sm" className="border-[#8bbb92]">
+          <Button asChild variant="outline" size="sm" className="border-forest/15 text-ink">
             <Link href={buildCatalogHref(filters, { page: list.page - 1 })}>
               <ChevronLeft data-icon="inline-start" aria-hidden="true" />
               Prev
             </Link>
           </Button>
         ) : (
-          <Button variant="outline" size="sm" disabled className="border-[#8bbb92]">
+          <Button variant="outline" size="sm" disabled className="border-forest/15">
             <ChevronLeft data-icon="inline-start" aria-hidden="true" />
             Prev
           </Button>
@@ -52,8 +52,8 @@ export function CatalogPagination({
               size="sm"
               className={
                 page === list.page
-                  ? "bg-[#092328] text-white hover:bg-[#12544f]"
-                  : "border-[#8bbb92] text-[#092328] hover:bg-[#8bbb92]"
+                  ? "bg-forest text-white hover:bg-clay"
+                  : "border-forest/15 text-ink hover:bg-cream"
               }
             >
               {page === list.page ? (
@@ -66,14 +66,14 @@ export function CatalogPagination({
         </div>
 
         {list.page < list.totalPages ? (
-          <Button asChild variant="outline" size="sm" className="border-[#8bbb92]">
+          <Button asChild variant="outline" size="sm" className="border-forest/15 text-ink">
             <Link href={buildCatalogHref(filters, { page: list.page + 1 })}>
               Next
               <ChevronRight data-icon="inline-end" aria-hidden="true" />
             </Link>
           </Button>
         ) : (
-          <Button variant="outline" size="sm" disabled className="border-[#8bbb92]">
+          <Button variant="outline" size="sm" disabled className="border-forest/15">
             Next
             <ChevronRight data-icon="inline-end" aria-hidden="true" />
           </Button>

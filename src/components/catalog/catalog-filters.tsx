@@ -135,16 +135,16 @@ export function CatalogFilters({
       <form
         action="/produk"
         method="get"
-        className="rounded-none border border-[#8bbb92] bg-white p-4 shadow-sm sm:p-5"
+        className="border border-forest/10 bg-white p-4 shadow-sm sm:p-5 lg:p-6"
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
           <div className="relative flex-1 space-y-1.5" ref={containerRef}>
-            <label htmlFor="catalog-q" className="text-sm font-medium text-[#092328]">
+            <label htmlFor="catalog-q" className="text-sm font-medium text-ink">
               Cari produk
             </label>
             <div className="relative">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#1a4241]"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink/45"
                 aria-hidden="true"
               />
               <Input
@@ -160,13 +160,13 @@ export function CatalogFilters({
                 onFocus={() => setOpen(true)}
                 onKeyDown={handleKeyDown}
                 placeholder="Cari produk atau kategori..."
-                className="pl-9"
+                className="border-forest/15 pl-9"
                 autoComplete="off"
               />
             </div>
 
             {open && filteredSuggestions.length > 0 ? (
-              <div className="absolute z-20 mt-1 max-h-64 w-full overflow-auto border border-[#8bbb92] bg-white shadow-lg">
+              <div className="absolute z-20 mt-1 max-h-64 w-full overflow-auto border border-forest/10 bg-white shadow-lg">
                 {filteredSuggestions.map((suggestion, index) => (
                   <button
                     key={`${suggestion.group.key}:${suggestion.option.slug}`}
@@ -175,8 +175,8 @@ export function CatalogFilters({
                     onClick={() => handleSelectSuggestion(suggestion)}
                     className={
                       index === highlightedIndex
-                        ? "flex w-full items-center justify-between bg-[#092328] px-3 py-2 text-left text-sm text-white"
-                        : "flex w-full items-center justify-between px-3 py-2 text-left text-sm text-[#092328] hover:bg-[#8bbb92]"
+                        ? "flex w-full items-center justify-between bg-forest px-3 py-2 text-left text-sm text-white"
+                        : "flex w-full items-center justify-between px-3 py-2 text-left text-sm text-ink hover:bg-cream"
                     }
                   >
                     <span>{suggestion.value}</span>
@@ -190,14 +190,14 @@ export function CatalogFilters({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="catalog-sort" className="text-sm font-medium text-[#092328]">
+            <label htmlFor="catalog-sort" className="text-sm font-medium text-ink">
               Urutkan
             </label>
             <NativeSelect
               id="catalog-sort"
               name="sort"
               defaultValue={filters.sort}
-              className="w-full lg:w-44"
+              className="w-full border-forest/15 lg:w-44"
             >
               {sortOptions.map((option) => (
                 <NativeSelectOption key={option.value} value={option.value}>
@@ -210,7 +210,7 @@ export function CatalogFilters({
           <div className="space-y-1.5">
             <label
               htmlFor="catalog-price-range"
-              className="text-sm font-medium text-[#092328]"
+              className="text-sm font-medium text-ink"
             >
               Rentang harga
             </label>
@@ -218,7 +218,7 @@ export function CatalogFilters({
               id="catalog-price-range"
               name="priceRange"
               defaultValue={filters.priceRange}
-              className="w-full lg:w-44"
+              className="w-full border-forest/15 lg:w-44"
             >
               {priceRangeOptions.map((option) => (
                 <NativeSelectOption key={option.value} value={option.value}>
@@ -229,11 +229,11 @@ export function CatalogFilters({
           </div>
 
           <div className="flex gap-2">
-            <Button type="submit" className="bg-[#092328] text-white hover:bg-[#12544f]">
+            <Button type="submit" className="bg-forest text-white hover:bg-clay">
               <SlidersHorizontal data-icon="inline-start" aria-hidden="true" />
               Terapkan
             </Button>
-            <Button asChild variant="outline" className="border-[#8bbb92]">
+            <Button asChild variant="outline" className="border-mustard text-ink">
               <Link href="/produk">
                 <RotateCcw data-icon="inline-start" aria-hidden="true" />
                 Reset
@@ -242,9 +242,9 @@ export function CatalogFilters({
           </div>
         </div>
 
-        <p className="mt-4 text-xs leading-5 text-[#1a4241]">
+        <p className="mt-4 text-xs leading-5 text-ink/60">
           Ketik atau pilih saran untuk menambahkan syntax filter, contoh:
-          <span className="ml-1 font-medium text-[#092328]">
+          <span className="ml-1 font-medium text-ink">
             tag produk:souvenir; warna:merah; bahan:kulit;
           </span>
         </p>
@@ -252,10 +252,10 @@ export function CatalogFilters({
 
       {filters.textQuery || activeFilters.length > 0 || filters.priceRange !== "all" ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-[#1a4241]">Filter aktif:</span>
+          <span className="text-sm text-ink/60">Filter aktif:</span>
 
           {filters.textQuery ? (
-            <Badge asChild variant="outline" className="border-[#8bbb92]">
+            <Badge asChild variant="outline" className="border-mustard/60 text-ink">
               <Link
                 href={removeCatalogTextQuery(filters, groups)}
                 aria-label={`Hapus pencarian ${filters.textQuery}`}
@@ -267,7 +267,7 @@ export function CatalogFilters({
           ) : null}
 
           {filters.priceRange !== "all" ? (
-            <Badge asChild variant="outline" className="border-[#8bbb92]">
+            <Badge asChild variant="outline" className="border-mustard/60 text-ink">
               <Link
                 href={buildCatalogHref(filters, { priceRange: "all", page: 1 })}
                 aria-label="Hapus filter harga"
@@ -283,7 +283,7 @@ export function CatalogFilters({
               key={`${group.key}:${option.slug}`}
               asChild
               variant="secondary"
-              className="bg-[#d8d2c6] text-[#092328]"
+              className="bg-cream text-ink"
             >
               <Link
                 href={removeCatalogFilterToken(filters, groups, group.key, option.slug)}
@@ -297,7 +297,7 @@ export function CatalogFilters({
 
           <Link
             href="/produk"
-            className="text-sm text-[#1a4241] underline-offset-4 hover:text-[#092328] hover:underline"
+            className="text-sm text-ink/60 underline-offset-4 hover:text-ink hover:underline"
           >
             Hapus semua
           </Link>

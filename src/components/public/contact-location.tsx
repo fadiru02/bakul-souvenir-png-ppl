@@ -1,15 +1,47 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { MapPin, MessageCircle, Phone } from "lucide-react";
+import { MapPin, MessageCircle, Send } from "lucide-react";
 
-const WHATSAPP_NUMBER = "6289636528462";
+import type { SiteSettingsData } from "@/features/site/types";
+import { formatWhatsappDisplay } from "@/features/site/validation";
 
-export function ContactLocationSection() {
+function InstagramIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect width="18" height="18" x="3" y="3" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function ContactLocationSection({
+  settings,
+}: {
+  settings: SiteSettingsData;
+}) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [need, setNeed] = useState("");
   const [idea, setIdea] = useState("");
+
+  const whatsappNumber = settings.whatsappNumber;
+  const whatsappDisplay = formatWhatsappDisplay(whatsappNumber);
+  const openingHoursLines = settings.openingHours
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const mapEmbedUrl = `https://maps.google.com/maps?q=${settings.mapLatitude},${settings.mapLongitude}&z=17&output=embed`;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -18,149 +50,164 @@ export function ContactLocationSection() {
       name ? `Nama: ${name}` : null,
       phone ? `WhatsApp: ${phone}` : null,
       need ? `Kebutuhan: ${need}` : null,
-      idea ? `Ide: ${idea}` : null,
+      idea ? `Detail: ${idea}` : null,
     ]
       .filter(Boolean)
       .join("\n");
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+    const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
   return (
-    <section id="kontak" className="bg-[#ece5dd]">
-      <div className="mx-auto grid max-w-[1240px] gap-0 px-5 md:px-8 lg:grid-cols-2">
-        <div className="bg-[#092328] px-8 py-12 text-white md:px-12 md:py-16">
-          <p className="text-xs font-medium uppercase tracking-[0.25em] text-[#8bbb92]">
-            Mari bercerita
-          </p>
-          <h2 className="mt-3 font-heading text-3xl font-semibold tracking-tight md:text-4xl">
+    <section id="kontak" className="section grid w-full bg-white lg:grid-cols-2">
+      <div className="bg-ink p-8 text-white sm:p-12 lg:p-16 xl:p-20">
+        <div className="max-w-2xl">
+          <div className="eyebrow light">Mari bercerita</div>
+          <h2 className="mt-5 font-heading text-4xl font-semibold leading-tight sm:text-5xl">
             Punya ide souvenir sendiri?
           </h2>
-          <p className="mt-4 max-w-md text-sm leading-6 text-white/75">
+          <p className="mt-5 max-w-lg text-base leading-8 text-white/72">
             Ceritakan kebutuhanmu. Tim kami siap membantu dari ide, desain, hingga
             produk tiba di tangan.
           </p>
 
-          <div className="mt-8 flex flex-wrap gap-4 text-sm">
+          <div className="mt-8 flex flex-col gap-4 text-sm sm:flex-row sm:gap-8">
             <a
-              href={`https://wa.me/${WHATSAPP_NUMBER}`}
+              className="flex items-center gap-3 font-semibold hover:text-mustard"
+              href={`https://wa.me/${whatsappNumber}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-white/90 hover:text-[#8bbb92]"
             >
-              <MessageCircle className="size-4" aria-hidden="true" />
-              +62 896-3652-8462
+              <span className="grid size-10 place-items-center bg-white/15">
+                <MessageCircle className="size-5" aria-hidden="true" />
+              </span>
+              {whatsappDisplay}
             </a>
-            <span className="inline-flex items-center gap-2 text-white/90">
-              <Phone className="size-4" aria-hidden="true" />
-              @bakul.souvenir_png
-            </span>
+            <a
+              className="flex items-center gap-3 font-semibold hover:text-mustard"
+              href={settings.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span className="grid size-10 place-items-center bg-white/15">
+                <InstagramIcon className="size-5" />
+              </span>
+              @{settings.instagramUsername}
+            </a>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-8 grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label htmlFor="contact-name" className="text-sm font-medium">
-                Nama lengkap
-              </label>
+          <form className="mt-10 grid gap-5 sm:grid-cols-2" onSubmit={handleSubmit}>
+            <label className="field">
+              <span>Nama lengkap</span>
               <input
-                id="contact-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                className="h-10 w-full border border-white/20 bg-white/5 px-3 text-sm text-white placeholder:text-white/40 focus:border-[#8bbb92] focus:outline-none"
-                placeholder="Nama lengkap"
+                autoComplete="name"
+                placeholder="Masukkan nama"
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="contact-phone" className="text-sm font-medium">
-                Nomor WhatsApp
-              </label>
+            </label>
+            <label className="field">
+              <span>Nomor WhatsApp</span>
               <input
-                id="contact-phone"
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
-                className="h-10 w-full border border-white/20 bg-white/5 px-3 text-sm text-white placeholder:text-white/40 focus:border-[#8bbb92] focus:outline-none"
-                placeholder="08xxxxxxxxxx"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="08xx xxxx xxxx"
               />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="contact-need" className="text-sm font-medium">
-                Kebutuhan souvenir
-              </label>
-              <input
-                id="contact-need"
+            </label>
+            <label className="field sm:col-span-2">
+              <span>Kebutuhan souvenir</span>
+              <select
                 value={need}
                 onChange={(event) => setNeed(event.target.value)}
-                className="h-10 w-full border border-white/20 bg-white/5 px-3 text-sm text-white placeholder:text-white/40 focus:border-[#8bbb92] focus:outline-none"
-                placeholder="Contoh: souvenir pernikahan 200 pcs"
-              />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="contact-idea" className="text-sm font-medium">
-                Ceritakan idemu
-              </label>
+              >
+                <option value="" disabled>
+                  Pilih jenis kebutuhan
+                </option>
+                <option value="Pernikahan">Pernikahan</option>
+                <option value="Ulang Tahun">Ulang Tahun</option>
+                <option value="Acara Kantor">Acara Kantor</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </label>
+            <label className="field sm:col-span-2">
+              <span>Ceritakan idemu</span>
               <textarea
-                id="contact-idea"
                 value={idea}
                 onChange={(event) => setIdea(event.target.value)}
                 rows={4}
-                className="w-full border border-white/20 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:border-[#8bbb92] focus:outline-none"
                 placeholder="Jelaskan konsep, jumlah, dan tenggat waktu..."
               />
-            </div>
-            <div className="sm:col-span-2">
-              <button
-                type="submit"
-                className="h-10 w-full bg-[#2a835f] px-4 text-sm font-medium text-white transition-colors hover:bg-[#8bbb92] hover:text-[#092328]"
-              >
-                Kirim pesan
-              </button>
-            </div>
+            </label>
+            <button type="submit" className="button-primary sm:col-span-2 sm:w-fit">
+              Kirim pesan
+              <Send className="size-4" aria-hidden="true" />
+            </button>
           </form>
         </div>
+      </div>
 
-        <div className="flex flex-col bg-white">
-          <div className="px-8 py-12 md:px-12 md:py-16">
-            <p className="text-xs font-medium uppercase tracking-[0.25em] text-[#2a835f]">
-              Datang &amp; lihat langsung
-            </p>
-            <h2 className="mt-3 font-heading text-3xl font-semibold tracking-tight text-[#092328] md:text-4xl">
-              Lokasi Workshop &amp; Toko
-            </h2>
-            <p className="mt-4 max-w-md text-sm leading-6 text-[#1a4241]">
-              Kunjungi workshop kami untuk melihat sample material kayu, akrilik,
-              dan kuningan serta berkonsultasi langsung dengan tim desain.
-            </p>
-            <div className="mt-6 space-y-2 text-sm text-[#092328]">
-              <p className="flex items-start gap-2">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-[#2a835f]" aria-hidden="true" />
-                Jl. Arif Rahman Hakim depan MAN 1 No. 57, Perumda, Keniten, Kec.
-                Ponorogo, Kabupaten Ponorogo, Jawa Timur 63412
-              </p>
-              <p className="text-[#1a4241]">
-                Senin–Sabtu, 08.00–17.00 WIB • Minggu dengan perjanjian
-              </p>
+      <div id="lokasi" className="flex min-h-full flex-col bg-white">
+        <div className="p-8 sm:p-12 lg:p-16 xl:p-20">
+          <div className="eyebrow">Datang &amp; lihat langsung</div>
+          <h2 className="mt-5 font-heading text-4xl font-semibold leading-tight text-ink sm:text-5xl">
+            Lokasi Workshop &amp; Toko
+          </h2>
+          <p className="mt-5 max-w-lg leading-8 text-ink/72">
+            Kunjungi workshop kami untuk melihat sample material kayu, akrilik,
+            dan kuningan serta berkonsultasi langsung dengan tim desain.
+          </p>
+          <div className="mt-8 space-y-5 text-sm text-ink/75">
+            <div className="flex gap-4">
+              <MapPin className="mt-0.5 size-5 shrink-0 text-forest" aria-hidden="true" />
+              <div>
+                <p className="font-bold text-ink">Alamat Workshop</p>
+                <p className="mt-1 leading-7">{settings.address}</p>
+              </div>
             </div>
-            <a
-              href="https://maps.google.com/?q=Jl.+Arif+Rahman+Hakim+depan+MAN+1+No.+57,+Perumda,+Keniten,+Kec.+Ponorogo,+Kabupaten+Ponorogo,+Jawa+Timur+63412"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-6 inline-flex h-10 items-center border border-[#8bbb92] px-4 text-sm font-medium text-[#092328] transition-colors hover:bg-[#8bbb92]"
-            >
-              Buka di Google Maps
-            </a>
+            <div className="flex gap-4">
+              <span className="mt-0.5 grid size-5 shrink-0 place-items-center text-forest" aria-hidden="true">
+                <span className="size-3 border-2 border-current" />
+              </span>
+              <div>
+                <p className="font-bold text-ink">Jam Operasional</p>
+                {openingHoursLines.map((line) => (
+                  <p key={line} className="mt-1 leading-7 first:mt-1">
+                    {line}
+                  </p>
+                ))}
+              </div>
+            </div>
           </div>
+          <a
+            href={settings.mapUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="button-secondary mt-10"
+          >
+            Buka di Google Maps
+            <Send className="size-4" aria-hidden="true" />
+          </a>
+        </div>
 
-          <div className="relative min-h-[430px] flex-1">
-            <iframe
-              title="Lokasi Bakul Souvenir"
-              src="https://maps.google.com/maps?q=Jl.+Arif+Rahman+Hakim+depan+MAN+1+No.+57,+Perumda,+Keniten,+Kec.+Ponorogo,+Kabupaten+Ponorogo,+Jawa+Timur+63412&output=embed"
-              className="absolute inset-0 h-full w-full border-0"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-            <div className="absolute bottom-4 left-4 bg-white px-3 py-2 text-xs shadow-sm">
-              <p className="font-semibold text-[#092328]">Bakul Suvenir</p>
-              <p className="text-[#1a4241]">Workshop &amp; Toko</p>
+        <div className="relative min-h-[430px] flex-1 overflow-hidden border-t border-forest/10 bg-[#f0ece3]">
+          <iframe
+            title="Lokasi Bakul Souvenir"
+            src={mapEmbedUrl}
+            className="absolute inset-0 h-full w-full border-0"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
+          <div className="map-badge">
+            <span className="grid size-10 place-items-center bg-forest text-white">
+              <MapPin className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-sm font-bold text-ink">Bakul Souvenir</p>
+              <p className="text-xs text-ink/60">Workshop &amp; Toko</p>
             </div>
           </div>
         </div>

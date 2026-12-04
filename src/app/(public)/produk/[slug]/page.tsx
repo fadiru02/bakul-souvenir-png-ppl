@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -12,13 +12,13 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Button } from "@/components/ui/button";
 import { ImagePlaceholder } from "@/components/public/image-placeholder";
 import { ContactLocationSection } from "@/components/public/contact-location";
 import { OrderWhatsAppSheet } from "@/components/catalog/order-whatsapp-sheet";
 import { getPublicProductBySlug } from "@/features/catalog/public-repository";
 import type { PublicProduct } from "@/features/catalog/public-types";
 import { formatRupiah } from "@/features/catalog/service";
+import { getPublicSiteSettings } from "@/features/site/public-repository";
 import { getSiteUrl } from "@/lib/site";
 
 export const instant = false;
@@ -63,7 +63,13 @@ export async function generateMetadata({
   };
 }
 
-function ProductDetail({ product }: { product: PublicProduct }) {
+function ProductDetail({
+  product,
+  whatsappNumber,
+}: {
+  product: PublicProduct;
+  whatsappNumber: string;
+}) {
   const productUrl = `${getSiteUrl()}/produk/${product.slug}`;
   const jsonLd = {
     "@context": "https://schema.org",
@@ -100,34 +106,36 @@ function ProductDetail({ product }: { product: PublicProduct }) {
         }}
       />
 
-      <Breadcrumb className="mb-6">
-        <BreadcrumbList>
+      <Breadcrumb className="mb-8">
+        <BreadcrumbList className="flex-wrap items-center gap-2 text-sm font-medium text-ink/55">
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link href="/produk">Katalog</Link>
+              <Link href="/produk" className="hover:text-forest">
+                Katalog
+              </Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
-          <BreadcrumbSeparator />
+          <BreadcrumbSeparator>
+            <ChevronRight className="size-3.5" aria-hidden="true" />
+          </BreadcrumbSeparator>
           <BreadcrumbItem>
-            <BreadcrumbPage>{product.name}</BreadcrumbPage>
+            <BreadcrumbPage className="text-ink">{product.name}</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
-        {/* Gallery */}
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
         <div className="space-y-4">
           {product.images[0]?.url ? (
             <img
               src={product.images[0].url}
               alt={product.images[0].alt ?? product.name}
-              className="aspect-square w-full border border-[#8bbb92] object-cover"
+              className="aspect-square w-full border border-mustard/40 object-cover"
             />
           ) : (
             <ImagePlaceholder
-              className="aspect-square w-full border border-[#8bbb92]"
+              className="aspect-square w-full border border-mustard/40"
               label={product.name}
-              variant="warm"
             />
           )}
           <div className="grid grid-cols-3 gap-3">
@@ -140,7 +148,8 @@ function ProductDetail({ product }: { product: PublicProduct }) {
                     key={image.url}
                     src={image.url}
                     alt={image.alt ?? product.name}
-                    className="aspect-square w-full border border-[#8bbb92] object-cover"
+                    className="aspect-square w-full border border-mustard/40 object-cover"
+                    loading="lazy"
                   />
                 );
               }
@@ -148,85 +157,80 @@ function ProductDetail({ product }: { product: PublicProduct }) {
               return (
                 <ImagePlaceholder
                   key={index}
-                  className="aspect-square w-full border border-[#8bbb92]"
+                  className="aspect-square w-full border border-mustard/40"
                   label=""
-                  variant={
-                    index === 1 ? "teal" : index === 2 ? "sage" : "dark"
-                  }
+                  compact
                 />
               );
             })}
           </div>
         </div>
 
-        {/* Info */}
         <div className="flex flex-col justify-center">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge className="bg-[#d8d2c6] text-[#092328]">{categoryLabel}</Badge>
+            <Badge className="bg-cream text-ink hover:bg-cream">{categoryLabel}</Badge>
             {tags.slice(0, 1).map((tag) => (
-              <Badge key={tag.id} className="bg-[#2a835f] text-white">
+              <Badge key={tag.id} className="bg-forest text-white hover:bg-forest">
                 {tag.label}
               </Badge>
             ))}
           </div>
 
-          <h1 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-[#092328] sm:text-4xl">
+          <h1 className="mt-4 font-heading text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
             {product.name}
           </h1>
-          <p className="mt-3 font-heading text-3xl font-semibold tracking-tight text-[#12544f]">
+          <p className="mt-3 font-heading text-3xl font-semibold tracking-tight text-clay sm:text-4xl">
             {formatRupiah(product.price)}
-            <span className="ml-2 text-sm font-normal text-[#1a4241]">/pcs</span>
+            <span className="ml-2 text-sm font-normal text-ink/55">/pcs</span>
           </p>
-          <p className="mt-5 whitespace-pre-line text-sm leading-7 text-[#1a4241]">
+          <p className="mt-5 whitespace-pre-line text-sm leading-7 text-ink/72 sm:text-base sm:leading-8">
             {product.description}
           </p>
 
-          <div className="mt-6 border border-[#8bbb92] bg-white">
+          <div className="mt-7 overflow-hidden border border-mustard/40 bg-white">
             <table className="w-full text-sm">
               <tbody>
-                <tr className="border-b border-[#8bbb92]/40">
-                  <th className="w-40 px-4 py-3 text-left font-medium text-[#092328]">
+                <tr className="border-b border-mustard/30">
+                  <th className="w-40 px-4 py-3 text-left font-medium text-ink">
                     Kategori
                   </th>
-                  <td className="px-4 py-3 text-[#1a4241]">{categoryLabel}</td>
+                  <td className="px-4 py-3 text-ink/70">{categoryLabel}</td>
                 </tr>
-                <tr className="border-b border-[#8bbb92]/40">
-                  <th className="w-40 px-4 py-3 text-left font-medium text-[#092328]">
+                <tr className="border-b border-mustard/30">
+                  <th className="w-40 px-4 py-3 text-left font-medium text-ink">
                     Personalisasi
                   </th>
-                  <td className="px-4 py-3 text-[#1a4241]">
+                  <td className="px-4 py-3 text-ink/70">
                     Logo, nama, teks, dan warna
                   </td>
                 </tr>
-                <tr className="border-b border-[#8bbb92]/40">
-                  <th className="w-40 px-4 py-3 text-left font-medium text-[#092328]">
+                <tr className="border-b border-mustard/30">
+                  <th className="w-40 px-4 py-3 text-left font-medium text-ink">
                     Material
                   </th>
-                  <td className="px-4 py-3 text-[#1a4241]">
+                  <td className="px-4 py-3 text-ink/70">
                     Dapat disesuaikan dengan kebutuhan
                   </td>
                 </tr>
                 <tr>
-                  <th className="w-40 px-4 py-3 text-left font-medium text-[#092328]">
+                  <th className="w-40 px-4 py-3 text-left font-medium text-ink">
                     Konsultasi
                   </th>
-                  <td className="px-4 py-3 text-[#1a4241]">Gratis konsultasi desain</td>
+                  <td className="px-4 py-3 text-ink/70">Gratis konsultasi desain</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <OrderWhatsAppSheet product={product} />
-            <Button asChild variant="outline" className="border-[#8bbb92] text-[#092328]">
-              <Link href="/produk">
-                <ArrowLeft data-icon="inline-start" aria-hidden="true" />
-                Kembali ke Katalog
-              </Link>
-            </Button>
+            <OrderWhatsAppSheet product={product} whatsappNumber={whatsappNumber} />
+            <Link href="/produk" className="button-secondary">
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              Kembali ke Katalog
+            </Link>
           </div>
 
-          <p className="mt-4 text-xs leading-5 text-[#1a4241]">
+          <p className="mt-4 text-xs leading-5 text-ink/55">
             Harga dapat berubah mengikuti material, ukuran, jumlah, dan tingkat kerumitan
             desain.
           </p>
@@ -240,18 +244,21 @@ export default async function ProductDetailPage({
   params,
 }: PageProps<"/produk/[slug]">) {
   const { slug } = await params;
-  const product = await getPublicProductBySlug(slug);
+  const [product, settings] = await Promise.all([
+    getPublicProductBySlug(slug),
+    getPublicSiteSettings(),
+  ]);
 
   if (!product) {
     notFound();
   }
 
   return (
-    <section className="mx-auto w-full max-w-[1240px] px-5 py-12 sm:py-16 md:px-8">
-      <ProductDetail product={product} />
-      <div className="mt-16">
-        <ContactLocationSection />
-      </div>
-    </section>
+    <>
+      <section className="page-wrap py-10 sm:py-14">
+        <ProductDetail product={product} whatsappNumber={settings.whatsappNumber} />
+      </section>
+      <ContactLocationSection settings={settings} />
+    </>
   );
 }

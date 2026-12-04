@@ -4,6 +4,10 @@ import { hash } from "bcryptjs";
 
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../src/generated/prisma/client";
+import {
+  DEFAULT_HOMEPAGE_DOCUMENTS,
+  DEFAULT_SITE_SETTINGS,
+} from "../src/features/site/defaults";
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -211,8 +215,65 @@ async function main() {
     });
   }
 
+  await prisma.siteSetting.upsert({
+    where: { id: "default" },
+    update: {},
+    create: {
+      id: "default",
+      whatsappNumber: DEFAULT_SITE_SETTINGS.whatsappNumber,
+      instagramUsername: DEFAULT_SITE_SETTINGS.instagramUsername,
+      instagramUrl: DEFAULT_SITE_SETTINGS.instagramUrl,
+      email: DEFAULT_SITE_SETTINGS.email || null,
+      address: DEFAULT_SITE_SETTINGS.address,
+      openingHours: DEFAULT_SITE_SETTINGS.openingHours,
+      mapLatitude: DEFAULT_SITE_SETTINGS.mapLatitude,
+      mapLongitude: DEFAULT_SITE_SETTINGS.mapLongitude,
+      mapUrl: DEFAULT_SITE_SETTINGS.mapUrl,
+      aboutTitle: DEFAULT_SITE_SETTINGS.aboutTitle,
+      aboutDescription: DEFAULT_SITE_SETTINGS.aboutDescription,
+      aboutImageUrl: DEFAULT_SITE_SETTINGS.aboutImageUrl,
+      aboutSince: DEFAULT_SITE_SETTINGS.aboutSince || null,
+    },
+  });
+
+  const existingDocuments = await prisma.homepageDocument.count();
+  if (existingDocuments === 0) {
+    await prisma.homepageDocument.createMany({
+      data: DEFAULT_HOMEPAGE_DOCUMENTS.map((item, index) => ({
+        id: `seed-document-${index + 1}`,
+        title: item.title,
+        tag: item.tag,
+        quote: item.quote,
+        imageUrl: item.imageUrl,
+        sortOrder: item.sortOrder,
+        isActive: item.isActive,
+      })),
+    });
+  }
+
+  const existingFeatured = await prisma.homepageFeaturedProduct.count();
+  if (existingFeatured === 0) {
+    const featuredProducts = await prisma.product.findMany({
+      where: { status: "ACTIVE" },
+      orderBy: [{ createdAt: "desc" }, { name: "asc" }],
+      take: 4,
+      select: { id: true },
+    });
+
+    if (featuredProducts.length > 0) {
+      await prisma.homepageFeaturedProduct.createMany({
+        data: featuredProducts.map((product, index) => ({
+          productId: product.id,
+          sortOrder: index,
+          isActive: true,
+        })),
+        skipDuplicates: true,
+      });
+    }
+  }
+
   console.log(
-    `Seed selesai: ${products.length} produk, ${groupDefinitions.length} group filter, admin ${adminEmail}.`,
+    `Seed selesai: ${products.length} produk, ${groupDefinitions.length} group filter, ${DEFAULT_HOMEPAGE_DOCUMENTS.length} dokumentasi default, admin ${adminEmail}.`,
   );
 }
 

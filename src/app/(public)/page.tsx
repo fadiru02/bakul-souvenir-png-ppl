@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  BadgeCheck,
-  HandHeart,
+  ArrowRight,
+  Check,
+  Heart,
   MessageCircle,
-  PackageCheck,
-  Palette,
+  Package,
+  Sparkles,
   Star,
+  Truck,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { ImagePlaceholder } from "@/components/public/image-placeholder";
 import { ContactLocationSection } from "@/components/public/contact-location";
+import { ImagePlaceholder } from "@/components/public/image-placeholder";
 import { ProductCard } from "@/components/catalog/product-card";
-import { listPublicProducts } from "@/features/catalog/public-repository";
+import {
+  getPublicFeaturedProducts,
+  getPublicHomepageDocuments,
+  getPublicSiteSettings,
+} from "@/features/site/public-repository";
 
 export const metadata: Metadata = {
   title: "Souvenir Custom untuk Momen Berharga",
@@ -22,31 +27,10 @@ export const metadata: Metadata = {
 const benefits = ["Bisa custom", "Harga grosir", "Kirim se-Indonesia"];
 
 const stats = [
-  { value: "500+", label: "Produk dibuat", icon: PackageCheck },
-  { value: "200+", label: "Pelanggan bahagia", icon: BadgeCheck },
-  { value: "50+", label: "Pilihan desain", icon: Palette },
-  { value: "38", label: "Kota terjangkau", icon: HandHeart },
-];
-
-const portfolio = [
-  {
-    title: "Pernikahan Nadia & Arif",
-    tag: "Wedding • 350 pcs",
-    quote: "Tamu suka sekali, semua detail nama tercetak rapi.",
-    variant: "teal" as const,
-  },
-  {
-    title: "Gathering Tim Nusantara",
-    tag: "Corporate • 500 pcs",
-    quote: "Selesai sesuai deadline dan pengemasan sangat aman.",
-    variant: "dark" as const,
-  },
-  {
-    title: "Wisuda Angkatan 2025",
-    tag: "Graduation • 180 pcs",
-    quote: "Desain custom-nya membuat kenang-kenangan makin spesial.",
-    variant: "sage" as const,
-  },
+  { value: "500+", label: "Produk dibuat", icon: Package },
+  { value: "200+", label: "Pelanggan bahagia", icon: Heart },
+  { value: "50+", label: "Pilihan desain", icon: Sparkles },
+  { value: "38", label: "Kota terjangkau", icon: Truck },
 ];
 
 const testimonials = [
@@ -71,106 +55,108 @@ const testimonials = [
 ];
 
 export default async function PublicHomePage() {
-  const featured = await listPublicProducts({
-    q: "",
-    textQuery: "",
-    selections: {},
-    sort: "newest",
-    priceRange: "all",
-    page: 1,
-    pageSize: 4,
-  });
+  const [featured, documents, settings] = await Promise.all([
+    getPublicFeaturedProducts(),
+    getPublicHomepageDocuments(),
+    getPublicSiteSettings(),
+  ]);
+
+  const aboutParagraphs = settings.aboutDescription
+    .split(/\r?\n\r?\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-[#ece5dd]">
-        <div className="mx-auto grid min-h-[690px] w-full max-w-[1240px] items-center gap-12 px-5 py-16 md:px-8 lg:grid-cols-[46%_54%]">
-          <div className="space-y-6">
-            <h1 className="font-heading text-4xl font-semibold leading-tight tracking-tight text-[#092328] sm:text-5xl lg:text-6xl">
-              Souvenir unik, <span className="italic text-[#12544f]">dibuat spesial</span> dari
+      <section id="beranda" className="overflow-hidden">
+        <div className="page-wrap grid min-h-[690px] items-center gap-12 py-16 lg:grid-cols-[0.92fr_1.08fr] lg:py-20">
+          <div>
+            <h1 className="mt-6 max-w-xl font-heading text-5xl font-semibold leading-[0.98] tracking-[-0.04em] text-ink sm:text-6xl lg:text-7xl">
+              Souvenir unik,{" "}
+              <span className="italic text-clay">dibuat spesial</span> dari
               Ponorogo.
             </h1>
-            <p className="max-w-xl text-base leading-7 text-[#1a4241] sm:text-lg">
+            <p className="mt-6 max-w-xl text-base leading-8 text-ink/72 sm:text-lg">
               Temukan koleksi hadiah dan kerajinan tangan penuh makna—dibuat teliti oleh
               perajin lokal untuk setiap momen istimewa Anda.
             </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg" className="bg-[#092328] text-white hover:bg-[#12544f]">
-                <Link href="/produk">Jelajahi katalog</Link>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="border-[#8bbb92] text-[#092328] hover:bg-[#8bbb92]"
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <Link href="/produk" className="button-primary">
+                Jelajahi katalog
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+              <a
+                href={`https://wa.me/${settings.whatsappNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="button-secondary"
               >
-                <a
-                  href="https://wa.me/6289636528462"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <MessageCircle data-icon="inline-start" aria-hidden="true" />
-                  Butuh cepat? Hubungi kami
-                </a>
-              </Button>
+                <MessageCircle className="size-4" aria-hidden="true" />
+                Butuh cepat? Hubungi kami
+              </a>
             </div>
-            <div className="flex flex-wrap gap-3 text-sm font-medium text-[#1a4241]">
+            <div className="mt-8 flex flex-wrap gap-x-7 gap-y-3 text-sm font-semibold text-forest/75">
               {benefits.map((benefit) => (
-                <span key={benefit} className="border border-[#8bbb92] px-3 py-1.5">
+                <span key={benefit} className="flex items-center gap-2">
+                  <Check className="size-4 text-forest" aria-hidden="true" />
                   {benefit}
                 </span>
               ))}
             </div>
           </div>
 
-          {/* Collage */}
-          <div className="relative min-h-[420px] sm:min-h-[520px]">
-            <ImagePlaceholder
-              className="absolute right-0 bottom-0 h-[92%] w-[82%]"
-              label="Koleksi terbaru"
-              variant="warm"
-            />
-            <div className="absolute right-0 bottom-6 w-[82%] bg-gradient-to-t from-black/60 to-transparent px-6 py-6 text-white">
-              <p className="text-xs uppercase tracking-[0.2em] text-white/80">
-                Koleksi terbaru
-              </p>
-              <p className="font-heading text-2xl font-semibold">Cerita Kecil dari Ponorogo</p>
+          <div className="relative min-h-[430px] sm:min-h-[560px]">
+            <div className="absolute right-0 bottom-0 h-[92%] w-[88%] sm:w-[82%]">
+              <ImagePlaceholder
+                className="h-full w-full"
+                src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=1500&q=88"
+                label="Contoh produk Bakul Souvenir"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/45 to-transparent px-6 py-7 text-white sm:px-8 sm:py-8">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/72">
+                  Koleksi terbaru
+                </p>
+                <p className="mt-2 font-heading text-3xl font-semibold sm:text-4xl">
+                  Cerita Kecil dari Ponorogo
+                </p>
+              </div>
             </div>
-            <ImagePlaceholder
-              className="absolute left-0 top-0 h-[37%] w-[40%] border-4 border-white"
-              label=""
-              variant="teal"
-            />
-            <div className="absolute bottom-6 left-0 w-[46%] border border-[#8bbb92] bg-white p-4 shadow-lg">
-              <div className="flex items-center gap-1 text-[#2a835f]">
+
+            <div className="absolute left-0 top-0 h-[37%] w-[38%] border-[7px] border-cream bg-white sm:w-[40%]">
+              <ImagePlaceholder
+                className="h-full w-full border-0"
+                src="https://images.unsplash.com/photo-1573408301185-9146fe634ad0?auto=format&fit=crop&w=900&q=88"
+                label="Contoh detail produk souvenir custom"
+                compact
+              />
+            </div>
+
+            <div className="absolute bottom-7 left-0 w-[62%] max-w-[300px] bg-white p-5 shadow-xl shadow-forest/10 sm:p-6">
+              <div className="flex items-center gap-1 text-mustard">
                 {Array.from({ length: 5 }).map((_, index) => (
                   <Star key={index} className="size-4 fill-current" aria-hidden="true" />
                 ))}
               </div>
-              <p className="mt-2 font-heading text-lg font-semibold text-[#092328]">
-                4.9 dari 5
-              </p>
-              <p className="text-xs text-[#1a4241]">200+ pelanggan bahagia</p>
+              <p className="mt-2 font-heading text-2xl font-bold text-ink">4.9 dari 5</p>
+              <p className="text-xs font-semibold text-clay">200+ pelanggan bahagia</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Stats */}
-      <section className="border-y border-[#8bbb92] bg-[#d8d2c6]">
-        <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-0 px-5 md:grid-cols-4 md:px-8">
+      <section className="border-y border-forest/10 bg-cream">
+        <div className="page-wrap grid grid-cols-2 divide-x divide-y divide-forest/10 md:grid-cols-4 md:divide-y-0">
           {stats.map((stat) => (
             <div
               key={stat.label}
-              className="flex items-center gap-4 border-r border-[#8bbb92]/60 px-4 py-8 last:border-r-0"
+              className="flex items-center justify-center gap-3 px-4 py-7 sm:gap-4 sm:py-9"
             >
-              <stat.icon className="size-8 shrink-0 text-[#12544f]" aria-hidden="true" />
+              <stat.icon className="size-7 shrink-0 text-clay" aria-hidden="true" />
               <div>
-                <p className="font-heading text-2xl font-semibold text-[#092328]">
+                <p className="font-heading text-2xl font-bold text-ink sm:text-3xl">
                   {stat.value}
                 </p>
-                <p className="text-xs uppercase tracking-[0.15em] text-[#1a4241]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/55">
                   {stat.label}
                 </p>
               </div>
@@ -179,173 +165,168 @@ export default async function PublicHomePage() {
         </div>
       </section>
 
-      {/* Featured products */}
-      <section className="bg-[#ece5dd] py-16 md:py-20">
-        <div className="mx-auto max-w-[1240px] px-5 md:px-8">
-          <div className="text-center">
-            <p className="text-xs font-medium uppercase tracking-[0.25em] text-[#2a835f]">
-              Pilihan terbaik kami
-            </p>
-            <h2 className="mt-3 font-heading text-3xl font-semibold tracking-tight text-[#092328] md:text-4xl">
-              Produk Unggulan
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#1a4241]">
+      <section id="produk-unggulan" className="section py-20 sm:py-24">
+        <div className="page-wrap">
+          <div className="mx-auto max-w-2xl text-center">
+            <div className="eyebrow">Pilihan terbaik kami</div>
+            <h2 className="section-title mt-4">Produk Unggulan</h2>
+            <p className="mt-4 leading-7 text-ink/70">
               Koleksi pilihan yang paling banyak dipesan untuk hadiah, acara perusahaan, dan
               momen istimewa.
             </p>
           </div>
 
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {featured.items.map((product) => (
-              <ProductCard key={product.id} product={product} />
+          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {featured.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                whatsappNumber={settings.whatsappNumber}
+              />
             ))}
           </div>
 
-          <div className="mt-10 text-center">
-            <Button asChild variant="outline" className="border-[#8bbb92] text-[#092328]">
-              <Link href="/produk">Lihat Semua Produk di Katalog</Link>
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      {/* About */}
-      <section className="bg-[#1a4241] py-16 text-white md:py-20">
-        <div className="mx-auto grid max-w-[1240px] gap-10 px-5 md:px-8 lg:grid-cols-2">
-          <div className="relative">
-            <ImagePlaceholder
-              className="aspect-[4/4.4] w-full"
-              label="Workshop Bakul Souvenir"
-              variant="warm"
-            />
-            <div className="absolute right-6 bottom-6 w-56 border border-white/20 bg-white p-4 text-[#092328] shadow-lg">
-              <p className="font-heading text-2xl font-semibold">Sejak 2018</p>
-              <p className="mt-1 text-xs text-[#1a4241]">
-                Tumbuh bersama perajin lokal Ponorogo.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-center">
-            <p className="text-xs font-medium uppercase tracking-[0.25em] text-[#8bbb92]">
-              Tentang kami
-            </p>
-            <h2 className="mt-3 font-heading text-3xl font-semibold tracking-tight md:text-4xl">
-              Bukan sekadar souvenir, ini tentang <span className="italic text-[#8bbb92]">cerita.</span>
-            </h2>
-            <p className="mt-5 text-sm leading-7 text-white/80">
-              Bakul Souvenir lahir dari kecintaan pada karya tangan dan budaya Ponorogo. Kami
-              percaya setiap perayaan layak dikenang melalui hadiah yang dibuat dengan hati.
-            </p>
-            <p className="mt-4 text-sm leading-7 text-white/80">
-              Bersama perajin lokal, kami merancang souvenir yang personal, berkualitas, dan
-              tetap ramah di kantong—dari satu buah hingga ribuan pesanan.
-            </p>
-            <Link
-              href="/#tentang"
-              className="mt-6 inline-flex text-sm font-medium text-[#8bbb92] underline-offset-4 hover:underline"
-            >
-              Kenal lebih dekat
+          <div className="mt-12 text-center">
+            <Link href="/produk" className="button-primary">
+              Lihat Semua Produk di Katalog
+              <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Portfolio */}
-      <section className="bg-[#ece5dd] py-16 md:py-20">
-        <div className="mx-auto max-w-[1240px] px-5 md:px-8">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.25em] text-[#2a835f]">
-                Dipercaya di hari istimewa
+      <section id="tentang" className="overflow-hidden py-20 text-white sm:py-24" style={{ backgroundColor: "#1a4241" }}>
+        <div className="page-wrap grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
+          <div className="relative">
+            {settings.aboutImageUrl ? (
+              <img
+                src={settings.aboutImageUrl}
+                alt="Tentang Bakul Souvenir"
+                className="aspect-[4/4.4] w-full object-cover"
+                loading="lazy"
+              />
+            ) : (
+              <ImagePlaceholder
+                className="aspect-[4/4.4] w-full"
+                label="Contoh proses pembuatan souvenir"
+              />
+            )}
+            {settings.aboutSince ? (
+              <div className="absolute -right-2 -bottom-5 max-w-[220px] border border-mustard bg-white p-5 text-ink sm:right-5">
+                <p className="font-heading text-3xl font-bold">{settings.aboutSince}</p>
+                <p className="mt-1 text-xs font-semibold leading-5 text-clay">
+                  Tumbuh bersama perajin lokal Ponorogo.
+                </p>
+              </div>
+            ) : null}
+          </div>
+
+          <div>
+            <div className="eyebrow light">Tentang kami</div>
+            <h2 className="mt-5 font-heading text-4xl font-semibold leading-tight sm:text-5xl">
+              {settings.aboutTitle}
+            </h2>
+            {aboutParagraphs.map((paragraph) => (
+              <p key={paragraph} className="mt-4 leading-8 text-white/70 first:mt-6">
+                {paragraph}
               </p>
-              <h2 className="mt-3 font-heading text-3xl font-semibold tracking-tight text-[#092328] md:text-4xl">
-                Dokumentasi &amp; Portofolio Event
-              </h2>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-[#1a4241]">
+            ))}
+            <Link
+              href="/#kontak"
+              className="mt-8 inline-flex items-center gap-2 text-sm font-bold text-mustard hover:text-white"
+            >
+              Kenal lebih dekat
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section id="portofolio" className="section bg-cream py-20 sm:py-24">
+        <div className="page-wrap">
+          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-2xl">
+              <div className="eyebrow">Dipercaya di hari istimewa</div>
+              <h2 className="section-title mt-4">Dokumentasi &amp; Portofolio Event</h2>
+              <p className="mt-4 leading-7 text-ink/70">
                 Inspirasi aplikasi souvenir untuk pernikahan, acara perusahaan, dan momen
                 kelulusan.
               </p>
             </div>
-            <p className="text-xs uppercase tracking-[0.2em] text-[#1a4241]">
-              Visual portofolio prototype
+            <p className="border border-forest/15 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-clay">
+              Portofolio pelanggan
             </p>
           </div>
 
-          <div className="mt-10 grid gap-4 md:grid-cols-5">
-            <div className="relative min-h-[625px] md:col-span-3 md:row-span-2">
-              <ImagePlaceholder
-                className="absolute inset-0"
-                label={portfolio[0].title}
-                variant={portfolio[0].variant}
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-6 text-white">
-                <p className="text-xs uppercase tracking-[0.2em] text-white/80">
-                  {portfolio[0].tag}
-                </p>
-                <p className="mt-2 font-heading text-2xl font-semibold">
-                  {portfolio[0].title}
-                </p>
-                <p className="mt-2 text-sm text-white/80">“{portfolio[0].quote}”</p>
-              </div>
-            </div>
-            {portfolio.slice(1).map((item) => (
-              <div key={item.title} className="relative min-h-[300px] md:col-span-2">
-                <ImagePlaceholder
-                  className="absolute inset-0"
-                  label={item.title}
-                  variant={item.variant}
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-6 text-white">
-                  <p className="text-xs uppercase tracking-[0.2em] text-white/80">{item.tag}</p>
-                  <p className="mt-2 font-heading text-xl font-semibold">{item.title}</p>
-                  <p className="mt-2 text-sm text-white/80">“{item.quote}”</p>
+          {documents.length > 0 ? (
+            <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-5">
+              <article className="portfolio-card group min-h-[320px] md:col-span-2 lg:col-span-3 lg:row-span-2 lg:min-h-[625px]">
+                <img src={documents[0].imageUrl} alt={documents[0].title} loading="lazy" />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/20 to-transparent p-6 text-white sm:p-8">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-mustard">
+                    {documents[0].tag}
+                  </p>
+                  <p className="mt-2 font-heading text-3xl font-semibold sm:text-4xl">
+                    {documents[0].title}
+                  </p>
+                  <p className="mt-3 max-w-lg text-sm leading-7 text-white/80">
+                    “{documents[0].quote}”
+                  </p>
                 </div>
-              </div>
-            ))}
-          </div>
+              </article>
+
+              {documents.slice(1, 3).map((item) => (
+                <article
+                  key={item.id}
+                  className="portfolio-card group min-h-[300px] md:col-span-1 lg:col-span-2"
+                >
+                  <img src={item.imageUrl} alt={item.title} loading="lazy" />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/20 to-transparent p-6 text-white">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-mustard">
+                      {item.tag}
+                    </p>
+                    <p className="mt-2 font-heading text-2xl font-semibold">{item.title}</p>
+                    <p className="mt-2 text-sm leading-6 text-white/80">“{item.quote}”</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : null}
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="bg-[#d8d2c6] py-16 md:py-20">
-        <div className="mx-auto max-w-[1240px] px-5 md:px-8">
-          <div className="text-center">
-            <p className="text-xs font-medium uppercase tracking-[0.25em] text-[#2a835f]">
-              Kata mereka
-            </p>
-            <h2 className="mt-3 font-heading text-3xl font-semibold tracking-tight text-[#092328] md:text-4xl">
-              Cerita dari pelanggan
-            </h2>
+      <section className="section bg-cream pb-20 sm:pb-24">
+        <div className="page-wrap">
+          <div className="mx-auto max-w-2xl text-center">
+            <div className="eyebrow">Kata mereka</div>
+            <h2 className="section-title mt-4">Cerita dari pelanggan</h2>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
+          <div className="mt-14 grid gap-5 md:grid-cols-3">
             {testimonials.map((item, index) => (
-              <div
+              <article
                 key={item.name}
-                className={`border border-[#8bbb92] bg-white p-6 shadow-sm ${
-                  index === 1 ? "md:-translate-y-4" : ""
-                }`}
+                className={`testimonial ${index === 1 ? "featured md:-translate-y-4" : ""}`}
               >
-                <div className="flex items-center gap-1 text-[#2a835f]">
+                <div className="flex items-center gap-1 text-mustard">
                   {Array.from({ length: 5 }).map((_, starIndex) => (
                     <Star key={starIndex} className="size-4 fill-current" aria-hidden="true" />
                   ))}
                 </div>
-                <p className="mt-4 font-heading text-lg leading-7 text-[#092328]">
-                  “{item.quote}”
-                </p>
-                <div className="mt-5 border-t border-[#8bbb92]/40 pt-4">
-                  <p className="text-sm font-semibold text-[#092328]">{item.name}</p>
-                  <p className="text-xs text-[#1a4241]">{item.type}</p>
+                <p className="mt-5 font-heading text-xl leading-9 text-ink">“{item.quote}”</p>
+                <div className="mt-7 border-t border-forest/10 pt-5">
+                  <p className="text-sm font-bold text-ink">{item.name}</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink/45">
+                    {item.type}
+                  </p>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      <ContactLocationSection />
+      <ContactLocationSection settings={settings} />
     </>
   );
 }

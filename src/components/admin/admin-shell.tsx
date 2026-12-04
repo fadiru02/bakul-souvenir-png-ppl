@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ChevronDown,
+  Home,
   LogOut,
   Package,
   SlidersHorizontal,
@@ -49,18 +50,37 @@ import {
 
 const navigation = [
   {
-    href: "/admin/produk",
-    label: "Produk",
-    icon: Package,
+    group: "Situs",
+    items: [
+      {
+        href: "/admin/beranda",
+        label: "Beranda",
+        icon: Home,
+      },
+    ],
   },
   {
-    href: "/admin/filter",
-    label: "Filter",
-    icon: SlidersHorizontal,
+    group: "Katalog",
+    items: [
+      {
+        href: "/admin/produk",
+        label: "Produk",
+        icon: Package,
+      },
+      {
+        href: "/admin/filter",
+        label: "Filter",
+        icon: SlidersHorizontal,
+      },
+    ],
   },
 ];
 
 function getCurrentSection(pathname: string) {
+  if (pathname.startsWith("/admin/beranda")) {
+    return "Beranda";
+  }
+
   if (pathname.startsWith("/admin/filter")) {
     return "Filter";
   }
@@ -114,31 +134,33 @@ export function AdminShell({
         </SidebarHeader>
 
         <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel>Katalog</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {navigation.map((item) => {
-                  const isActive = pathname.startsWith(item.href);
+          {navigation.map((group) => (
+            <SidebarGroup key={group.group}>
+              <SidebarGroupLabel>{group.group}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {group.items.map((item) => {
+                    const isActive = pathname.startsWith(item.href);
 
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={isActive}
-                        tooltip={item.label}
-                      >
-                        <Link href={item.href}>
-                          <item.icon aria-hidden="true" />
-                          <span>{item.label}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+                    return (
+                      <SidebarMenuItem key={item.href}>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={isActive}
+                          tooltip={item.label}
+                        >
+                          <Link href={item.href}>
+                            <item.icon aria-hidden="true" />
+                            <span>{item.label}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ))}
         </SidebarContent>
 
         <SidebarFooter>

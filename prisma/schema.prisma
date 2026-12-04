@@ -29,8 +29,9 @@ model Product {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  filterValues ProductFilterValue[]
-  images       ProductImage[]
+  filterValues     ProductFilterValue[]
+  images           ProductImage[]
+  featuredEntries  HomepageFeaturedProduct[]
 
   @@index([status])
   @@index([createdAt])
@@ -137,4 +138,58 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
+}
+
+model SiteSetting {
+  id                String   @id @default("default") @db.VarChar(20)
+  whatsappNumber    String   @db.VarChar(20)
+  instagramUsername String   @db.VarChar(100)
+  instagramUrl      String   @db.VarChar(255)
+  email             String?  @db.VarChar(191)
+  address           String   @db.Text
+  openingHours      String   @db.Text
+  mapLatitude       Decimal  @db.Decimal(10, 7)
+  mapLongitude      Decimal  @db.Decimal(10, 7)
+  mapUrl            String   @db.VarChar(500)
+  aboutTitle        String   @db.VarChar(200)
+  aboutDescription  String   @db.Text
+  aboutImageUrl     String?  @db.VarChar(255)
+  aboutSince        String?  @db.VarChar(50)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
+model HomepageFeaturedProduct {
+  id        String   @id @default(cuid())
+  productId String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId])
+  @@index([isActive, sortOrder])
+  @@map("homepage_featured_products")
+}
+
+model HomepageDocument {
+  id        String   @id @default(cuid())
+  title     String   @db.VarChar(150)
+  tag       String   @db.VarChar(100)
+  quote     String   @db.Text
+  imageUrl  String   @db.VarChar(255)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@map("homepage_documents")
 }

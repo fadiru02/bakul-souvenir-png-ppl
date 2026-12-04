@@ -1,37 +1,48 @@
+import { ImageIcon } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 
 type ImagePlaceholderProps = {
   className?: string;
   label?: string;
+  src?: string;
+  compact?: boolean;
+  /** @deprecated kept for backward compatibility; visual is now Figma-aligned. */
   variant?: "warm" | "teal" | "sage" | "dark";
-};
-
-const variants = {
-  warm: "from-[#d8d2c6] via-[#ece5dd] to-[#f5f0e8]",
-  teal: "from-[#12544f] via-[#1a4241] to-[#092328]",
-  sage: "from-[#8bbb92] via-[#d8d2c6] to-[#ece5dd]",
-  dark: "from-[#092328] via-[#1a4241] to-[#12544f]",
 };
 
 export function ImagePlaceholder({
   className,
   label,
-  variant = "warm",
+  src,
+  compact = false,
 }: ImagePlaceholderProps) {
+  if (src) {
+    return (
+      <div className={cn("placeholder-visual has-image", className)}>
+        <img src={src} alt={label ?? "Contoh visual"} loading="lazy" />
+        {label ? (
+          compact ? (
+            <span className="sr-only">{label}</span>
+          ) : (
+            <span>Contoh visual</span>
+          )
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div
-      className={cn(
-        "relative flex items-center justify-center overflow-hidden bg-gradient-to-br",
-        variants[variant],
-        className,
-      )}
-      aria-hidden="true"
+      role="img"
+      aria-label={label ?? "Image placeholder"}
+      className={cn("placeholder-visual text-clay/70", className)}
     >
-      {label ? (
-        <span className="px-4 text-center text-xs font-medium uppercase tracking-[0.2em] text-white/70">
-          {label}
-        </span>
-      ) : null}
+      <span className={cn(compact && "sr-only")}>
+        <ImageIcon className="size-4" aria-hidden="true" />
+        {label ?? "Image"}
+      </span>
+      <span className="sr-only">Boilerplate image placeholder</span>
     </div>
   );
 }
