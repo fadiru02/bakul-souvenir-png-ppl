@@ -76,7 +76,7 @@ mengubah schema.
 Variabel wajib ada di `.env` (gitignored):
 
 ```dotenv
-DATABASE_URL="mysql://user:password@127.0.0.1:3306/bakul_souvenir"
+DATABASE_URL="mysql://user:password@127.0.0.1:3306/bakul_souvenir_ppl"
 SEED_ADMIN_EMAIL="admin@bakulsouvenir.local"
 SEED_ADMIN_PASSWORD="ganti-sebelum-seed"
 SEED_ADMIN_NAME="Administrator"
@@ -166,10 +166,48 @@ Aturan host routing:
   group, atau opsi akan meng-cascade nilai filter.
 - `User` + `Session`: auth database. Session menyimpan SHA-256 token, bukan
   token mentah.
+- `Order`: pesanan Midtrans (snapshot produk + harga `Int` Rupiah,
+  `grossAmount`, `status`, `orderNumber` unik = order_id Midtrans, `accessToken`
+  unik, `snapToken`, data pembeli, status Midtrans). `PaymentEvent`: audit +
+  idempotensi notifikasi Midtrans (`eventKey` unik, `signatureVerified`, payload
+  mentah).
 
 Group dengan `key = "tag"` adalah filter sistem untuk tag produk. Group ini
 tidak boleh dihapus dan tipenya dikunci `MULTI_SELECT`. Jangan memakai key
 tersebut untuk group lain.
+
+## Pembayaran (Midtrans)
+
+- Pembelian produk memakai **Midtrans**, bukan chat WhatsApp. Kontak WhatsApp
+  (`SiteSetting.whatsappNumber`) tetap untuk "hubungi kami", bukan jalur bayar.
+- `src/features/payment/`: `midtrans.ts` (server-only, `midtrans-client`),
+  `actions.ts` Server Action `createOrderAndSnapToken`, `webhook.ts`,
+  `pricing.ts`, `orders.ts`, `validation.ts`.
+- **Popup custom**: `src/components/catalog/order-payment-dialog.tsx` (shadcn
+  `Dialog`) di `ProductCard` + detail; `snap.js` + `window.snap.pay`, fallback
+  `redirect_url`. Pemicu tidak boleh di dalam `<Link>`.
+- **Server-authoritative**: harga/jumlah/diskon/`grossAmount` dihitung ulang
+  server dari `Product.price`; jangan percaya total client. Diskon kuantitas
+  50→5%, 100→10%, 500→15%. Midtrans `item_details` total == `gross_amount`
+  (diskon baris negatif). Hanya produk `ACTIVE`.
+- **Order hanya lunas dari webhook** `POST /api/midtrans/notification` (route
+  handler, bukan Server Action). Verifikasi `signature_key`
+  `SHA512(order_id + status_code + gross_amount + serverKey)`, cocokkan
+  `orderNumber` + `grossAmount`, **idempoten** (`PaymentEvent.eventKey`),
+  jangan downgrade `PAID`, balas 200. `onSuccess` frontend hanya UX.
+- **Kunci**: `MIDTRANS_SERVER_KEY` server-only; `MIDTRANS_CLIENT_KEY` +
+  `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` (client key publik); `MIDTRANS_IS_PRODUCTION`
+  + `NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION`. Jangan commit kunci. Jangan kumpulkan
+  nomor kartu mentah. Rate limit order publik in-memory (ganti Redis/DB untuk
+  multi-instance).
+- **Cache**: order tidak di-`use cache`; pakai `instant=false` + `connection()`.
+  `/pesanan/[orderId]` publik; `/admin/pesanan*` `requireAdmin`. Jangan panggil
+  `updateTag` di webhook; bukan perlu.
+- Admin order `/admin/pesanan`, `/admin/pesanan/[id]` `requireAdmin`.
+- Halaman konfirmasi `/pesanan/[orderId]?token=...` publik; `orderNumber` +
+  `accessToken` (tak-tertebak) diverifikasi server,
+  tidak diindeks. `robots noindex`. Data pribadi pembeli tidak ditampilkan
+  publik; admin melihat di `/admin/pesanan`.
 
 ## Aturan katalog
 

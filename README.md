@@ -15,8 +15,14 @@ produk serta filter tersebut.
 - Landing page publik di domain utama.
 - Katalog publik di `/produk`: pencarian, filter, pengurutan, pagination, dan
   halaman detail `/produk/[slug]`.
-- Generator pesan WhatsApp di halaman detail untuk jumlah, detail custom, dan
-  estimasi harga setelah diskon kuantitas.
+- Pembayaran **Midtrans** (Snap) lewat **popup custom** ("Pesan & bayar produk")
+  di **card katalog** dan halaman detail: jumlah, detail custom, data pembeli,
+  estimasi harga setelah diskon kuantitas, lalu `snap.pay`. Diskon kuantitas
+  ditegakkan **server-side**; total dihitung ulang dari harga di database.
+- Order + riwayat notifikasi Midtrans (`Order`, `PaymentEvent`); status lunas
+  hanya dari **webhook terverifikasi** `POST /api/midtrans/notification`.
+- Halaman konfirmasi `/pesanan/[orderId]` dan admin `/admin/pesanan`.
+- Kontak WhatsApp tetap ada untuk "hubungi kami", tetapi bukan jalur pembelian.
 - Cache katalog publik dengan tag `catalog:products` dan `catalog:filters`;
   perubahan dari admin langsung memperbarui cache lewat `updateTag()`.
 - Panel admin terpisah di subdomain `admin`.
@@ -36,6 +42,7 @@ produk serta filter tersebut.
 - Auth database-session (`bcryptjs`, tabel `Session`)
 - Zod 4 + Server Actions + `useActionState`
 - shadcn/ui base Radix (preset `nova`), Tailwind CSS 4, Lucide, Geist + Playfair Display
+- **Midtrans** payment gateway (`midtrans-client` + Snap `snap.js`)
 
 ## Prasyarat
 
@@ -68,7 +75,7 @@ produk serta filter tersebut.
 3. Isi `.env`:
 
    ```dotenv
-   DATABASE_URL="mysql://user:password@127.0.0.1:3306/bakul_souvenir"
+   DATABASE_URL="mysql://user:password@127.0.0.1:3306/bakul_souvenir_ppl"
    SEED_ADMIN_EMAIL="admin@bakulsouvenir.local"
    SEED_ADMIN_PASSWORD="ganti-sebelum-seed"
    SEED_ADMIN_NAME="Administrator"
@@ -77,6 +84,13 @@ produk serta filter tersebut.
    PUBLIC_HOST="localhost"
    ADMIN_URL="http://admin.localhost:3000"
    SITE_URL="http://localhost:3000"
+
+   # Midtrans payment gateway (Sandbox untuk development; production pakai kunci production)
+   MIDTRANS_SERVER_KEY=""
+   MIDTRANS_CLIENT_KEY=""
+   NEXT_PUBLIC_MIDTRANS_CLIENT_KEY=""
+   MIDTRANS_IS_PRODUCTION="false"
+   NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION="false"
    ```
 
    `ADMIN_HOST` dan `PUBLIC_HOST` diisi hostname saja, tanpa protokol dan tanpa
@@ -86,7 +100,7 @@ produk serta filter tersebut.
 4. Buat database MySQL (sekali saja).
 
    ```sql
-   CREATE DATABASE bakul_souvenir
+   CREATE DATABASE bakul_souvenir_ppl
      CHARACTER SET utf8mb4
      COLLATE utf8mb4_unicode_ci;
    ```
@@ -191,6 +205,10 @@ src/
 | Admin | `/admin/produk/[id]/edit` | Admin | Edit dan hapus produk |
 | Admin | `/admin/filter` | Admin | CRUD group filter |
 | Admin | `/admin/filter/[groupId]` | Admin | CRUD opsi filter |
+| Publik | `/pesanan/[orderId]` | Publik | Konfirmasi pesanan + status pembayaran Midtrans |
+| Admin | `/admin/pesanan` | Admin | Daftar pesanan Midtrans |
+| Admin | `/admin/pesanan/[id]` | Admin | Detail pesanan |
+| Publik | `/api/midtrans/notification` | Midtrans | Webhook HTTP notification (signature diverifikasi); bukan di-cache |
 | `www` | `/*` | - | Redirect permanen ke domain utama |
 | Internal | `/api/internal/redirect` | Internal | Route redirect `www`; target dibatasi origin `SITE_URL` |
 
@@ -214,6 +232,14 @@ path relatif oleh Next dev. Proxy bukan pengganti autentikasi.
 - **ProductFilterValue** - join table produk dan opsi filter.
 - **User** - akun admin, password bcrypt, status aktif.
 - **Session** - hash token, expiry, IP, user agent, relasi ke user.
+- **Order** - pesanan Midtrans; `orderNumber` unik (order_id Midtrans), snapshot
+  produk, harga satuan/jumlah/subtotal/diskon/`grossAmount` (Int Rupiah),
+  `status`, data pembeli, `snapToken`, id/status Midtrans, `paidAt`.
+- **PaymentEvent** - audit + idempotensi notifikasi Midtrans; `eventKey` unik;
+  `signatureVerified`; payload mentah.
+
+Status `Order`: `PENDING`, `PAID`, `CHALLENGE`, `CANCELLED`, `EXPIRED`,
+`FAILED`, `REFUNDED`, `PARTIALLY_REFUNDED`, `CHARGEBACK`.
 
 Group dengan key `tag` adalah filter sistem untuk tag produk. Group ini tidak
 bisa dihapus dan tipenya dikunci sebagai banyak pilihan. Menghapus product,

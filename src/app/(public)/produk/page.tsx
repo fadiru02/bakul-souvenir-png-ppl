@@ -35,10 +35,7 @@ async function CatalogContent({
   searchParams,
 }: Pick<PageProps<"/produk">, "searchParams">) {
   const params = await searchParams;
-  const [groups, settings] = await Promise.all([
-    getPublicFilterGroups(),
-    getPublicSiteSettings(),
-  ]);
+  const groups = await getPublicFilterGroups();
   const filters = parsePublicProductFilters(params, groups);
   const list = await listPublicProducts(filters);
   const hasFilters =
@@ -68,11 +65,7 @@ async function CatalogContent({
         {list.items.length > 0 ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {list.items.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                whatsappNumber={settings.whatsappNumber}
-              />
+              <ProductCard key={product.id} product={product} />
             ))}
           </div>
         ) : (

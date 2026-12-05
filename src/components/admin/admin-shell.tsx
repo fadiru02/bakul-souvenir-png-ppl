@@ -7,6 +7,7 @@ import {
   Home,
   LogOut,
   Package,
+  Receipt,
   SlidersHorizontal,
   Store,
 } from "lucide-react";
@@ -74,6 +75,16 @@ const navigation = [
       },
     ],
   },
+  {
+    group: "Transaksi",
+    items: [
+      {
+        href: "/admin/pesanan",
+        label: "Pesanan",
+        icon: Receipt,
+      },
+    ],
+  },
 ];
 
 function getCurrentSection(pathname: string) {
@@ -87,6 +98,10 @@ function getCurrentSection(pathname: string) {
 
   if (pathname.startsWith("/admin/produk")) {
     return "Produk";
+  }
+
+  if (pathname.startsWith("/admin/pesanan")) {
+    return "Pesanan";
   }
 
   return "Admin";

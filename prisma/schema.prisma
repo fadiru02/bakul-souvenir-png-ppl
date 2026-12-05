@@ -18,6 +18,18 @@ enum FilterType {
   SINGLE_SELECT
 }
 
+enum OrderStatus {
+  PENDING
+  PAID
+  CHALLENGE
+  CANCELLED
+  EXPIRED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  CHARGEBACK
+}
+
 model Product {
   id          String        @id @default(cuid())
   name        String        @db.VarChar(150)
@@ -32,6 +44,7 @@ model Product {
   filterValues     ProductFilterValue[]
   images           ProductImage[]
   featuredEntries  HomepageFeaturedProduct[]
+  orders           Order[]
 
   @@index([status])
   @@index([createdAt])
@@ -138,6 +151,75 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
+}
+
+// Pesanan dengan pembayaran Midtrans. Satu produk per pesanan (tanpa cart).
+model Order {
+  id             String      @id @default(cuid())
+  orderNumber    String      @unique @db.VarChar(50) // order_id yang dikirim ke Midtrans
+  accessToken    String      @unique @db.VarChar(64) // token akses halaman konfirmasi
+  status         OrderStatus @default(PENDING)
+  currency       String      @default("IDR") @db.VarChar(3)
+
+  // snapshot produk saat pesanan dibuat (tidak berubah kalau produk diedit)
+  productId    String?
+  productName  String  @db.VarChar(150)
+  productSlug  String? @db.VarChar(180)
+  unitPrice    Int
+  quantity     Int
+  subtotal     Int
+  discountAmount Int   @default(0)
+  grossAmount  Int // total Rupiah yang ditagih ke Midtrans, bilangan bulat
+  customText   String? @db.Text
+
+  customerName  String @db.VarChar(150)
+  customerEmail String @db.VarChar(191)
+  customerPhone String @db.VarChar(30)
+
+  snapToken String? @db.VarChar(255)
+  redirectUrl String? @db.VarChar(500)
+
+  midtransTransactionId String? @db.VarChar(100)
+  midtransPaymentType   String? @db.VarChar(50)
+  midtransFraudStatus   String? @db.VarChar(30)
+  midtransStatus        String? @db.VarChar(50)
+
+  paidAt    DateTime?
+  expiredAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product       Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  paymentEvents PaymentEvent[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+// Riwayat notifikasi Midtrans untuk audit + idempotensi.
+model PaymentEvent {
+  id          String  @id @default(cuid())
+  orderId     String?
+  orderNumber String  @db.VarChar(50)
+  eventKey    String  @unique @db.VarChar(64) // sha256 dari raw body notifikasi
+
+  midtransTransactionId String? @db.VarChar(100)
+  transactionStatus     String  @db.VarChar(50)
+  fraudStatus           String? @db.VarChar(30)
+  statusCode            String? @db.VarChar(10)
+  grossAmount           String? @db.VarChar(30)
+
+  signatureVerified Boolean @default(false)
+  rawPayload        Json
+  receivedAt        DateTime @default(now())
+  processedAt       DateTime?
+
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([orderNumber])
+  @@map("payment_events")
 }
 
 model SiteSetting {
