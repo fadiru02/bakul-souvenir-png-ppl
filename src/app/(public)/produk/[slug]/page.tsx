@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { ImagePlaceholder } from "@/components/public/image-placeholder";
 import { ContactLocationSection } from "@/components/public/contact-location";
-import { OrderWhatsAppSheet } from "@/components/catalog/order-whatsapp-sheet";
+import { OrderPaymentDialog } from "@/components/catalog/order-payment-dialog";
 import { getPublicProductBySlug } from "@/features/catalog/public-repository";
 import type { PublicProduct } from "@/features/catalog/public-types";
 import { formatRupiah } from "@/features/catalog/service";
@@ -63,13 +63,7 @@ export async function generateMetadata({
   };
 }
 
-function ProductDetail({
-  product,
-  whatsappNumber,
-}: {
-  product: PublicProduct;
-  whatsappNumber: string;
-}) {
+function ProductDetail({ product }: { product: PublicProduct }) {
   const productUrl = `${getSiteUrl()}/produk/${product.slug}`;
   const jsonLd = {
     "@context": "https://schema.org",
@@ -223,7 +217,11 @@ function ProductDetail({
           </div>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <OrderWhatsAppSheet product={product} whatsappNumber={whatsappNumber} />
+            <OrderPaymentDialog
+              product={product}
+              triggerLabel="Pesan & bayar produk"
+              triggerClassName="button-primary"
+            />
             <Link href="/produk" className="button-secondary">
               <ArrowLeft className="size-4" aria-hidden="true" />
               Kembali ke Katalog
@@ -256,7 +254,7 @@ export default async function ProductDetailPage({
   return (
     <>
       <section className="page-wrap py-10 sm:py-14">
-        <ProductDetail product={product} whatsappNumber={settings.whatsappNumber} />
+        <ProductDetail product={product} />
       </section>
       <ContactLocationSection settings={settings} />
     </>

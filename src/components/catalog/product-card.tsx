@@ -1,26 +1,15 @@
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
 
 import { ImagePlaceholder } from "@/components/public/image-placeholder";
+import { OrderPaymentDialog } from "@/components/catalog/order-payment-dialog";
 import { formatRupiah } from "@/features/catalog/service";
 import type { PublicProduct } from "@/features/catalog/public-types";
 
-export function ProductCard({
-  product,
-  whatsappNumber,
-}: {
-  product: PublicProduct;
-  whatsappNumber: string;
-}) {
+export function ProductCard({ product }: { product: PublicProduct }) {
   const tags =
     product.filterGroups.find((group) => group.key === "tag")?.options ?? [];
   const primaryTag = tags[0];
   const categoryLabel = primaryTag?.label ?? "Produk";
-
-  const whatsappMessage = encodeURIComponent(
-    `Halo Bakul Souvenir, saya tertarik dengan ${product.name} (${formatRupiah(product.price)}). Mohon info lebih lanjut.`,
-  );
-  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${whatsappMessage}`;
 
   return (
     <article className="catalog-product-card group flex h-full flex-col">
@@ -54,17 +43,14 @@ export function ProductCard({
           <span className="text-xs font-medium text-ink/55">/pcs</span>
         </p>
 
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 flex w-full items-center justify-center gap-2 border border-forest/20 py-2.5 text-xs font-bold text-forest hover:border-forest hover:bg-forest hover:text-white"
-        >
-          <MessageCircle className="size-4" aria-hidden="true" />
-          Pesan via WA
-        </a>
+        <div className="mt-4">
+          <OrderPaymentDialog
+            product={product}
+            triggerLabel="Bayar sekarang"
+            triggerClassName="flex w-full items-center justify-center gap-2 border border-forest/20 py-2.5 text-xs font-bold text-forest hover:border-forest hover:bg-forest hover:text-white"
+          />
+        </div>
       </div>
     </article>
   );
 }
-
