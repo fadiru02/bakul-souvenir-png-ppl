@@ -8,7 +8,7 @@ import { CreditCard } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 import { loadSnapJs } from "@/lib/snap";
 import { computeOrderAmounts } from "@/features/payment/pricing";
-import { checkoutCart, createOrderAndSnapToken } from "@/features/payment/actions";
+import { checkoutCart, createOrderAndSnapToken, syncOrderStatusPublic } from "@/features/payment/actions";
 
 type LineItem = {
   key: string;
@@ -129,12 +129,30 @@ export function CheckoutForm({
         return;
       }
 
+      const goToOrder = () => {
+        router.push(`/pesanan/${result.orderNumber}?token=${encodeURIComponent(result.accessToken)}`);
+      };
+
+      const syncAndGo = async () => {
+        try {
+          await syncOrderStatusPublic(result.orderNumber, result.accessToken);
+        } catch {
+          // Webhook tetap jadi sumber kebenaran; redirect tetap dilanjutkan.
+        } finally {
+          goToOrder();
+        }
+      };
+
       try {
         await loadSnapJs();
         if (!window.snap) throw new Error("snap.js tidak tersedia");
         window.snap.pay(result.snapToken, {
-          onSuccess: () => router.push(`/pesanan/${result.orderNumber}?token=${encodeURIComponent(result.accessToken)}`),
-          onPending: () => router.push(`/pesanan/${result.orderNumber}?token=${encodeURIComponent(result.accessToken)}`),
+          onSuccess: () => {
+            void syncAndGo();
+          },
+          onPending: () => {
+            void syncAndGo();
+          },
           onError: () => setError("Pembayaran gagal diproses. Silakan coba lagi atau pilih metode lain."),
           onClose: () => {},
         });

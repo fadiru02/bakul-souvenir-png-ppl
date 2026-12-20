@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { OrderStatusRefresh } from "@/components/catalog/order-status-refresh";
 import { ORDER_STATUS_LABEL } from "@/features/payment/types";
 import { getOrderByNumber } from "@/features/payment/orders";
 import { formatDateTime, formatRupiah } from "@/lib/format";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 function statusVariant(status: string) {
-  if (status === "PAID") {
+  if (status === "PAID" || status === "COMPLETED") {
     return "bg-forest text-white hover:bg-forest";
   }
 
@@ -67,17 +68,25 @@ export default async function PesananPage({
           </div>
 
           {order.status === "PENDING" ? (
-            <p className="mt-3 text-sm text-ink/60">
-              Menunggu konfirmasi pembayaran dari Midtrans. Status diperbarui
-              otomatis setelah pembayaran terverifikasi; muat ulang halaman ini
-              untuk melihat pembaruan.
-            </p>
+            <div className="mt-3 text-sm text-ink/60">
+              <p>
+                Menunggu konfirmasi pembayaran dari Midtrans. Status diperbarui
+                otomatis setelah pembayaran terverifikasi.
+              </p>
+              <OrderStatusRefresh orderNumber={order.orderNumber} accessToken={token} />
+            </div>
           ) : null}
 
           {order.status === "PAID" ? (
             <p className="mt-3 text-sm text-ink/60">
               Pembayaran terverifikasi. Terima kasih! Tim kami akan menghubungi
               Anda untuk proses selanjutnya.
+            </p>
+          ) : null}
+
+          {order.status === "COMPLETED" ? (
+            <p className="mt-3 text-sm text-ink/60">
+              Pesanan sudah selesai diproses. Terima kasih telah memesan di Bakul Souvenir.
             </p>
           ) : null}
 

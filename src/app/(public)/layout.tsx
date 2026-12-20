@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Suspense } from "react";
 
 import { PublicAuthMenu } from "@/components/public/public-auth-menu";
 import { PublicFooter } from "@/components/public/public-footer";
 import { PublicHeader } from "@/components/public/public-header";
 import { getSiteUrl } from "@/lib/site";
+import { snapClientKey, snapScriptUrl } from "@/lib/snap";
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -35,6 +37,13 @@ export default function PublicLayout({
       />
       <main id="main-content" className="flex-1">{children}</main>
       <PublicFooter />
+      {snapClientKey() ? (
+        <Script
+          src={snapScriptUrl()}
+          data-client-key={snapClientKey()}
+          strategy="afterInteractive"
+        />
+      ) : null}
     </div>
   );
 }

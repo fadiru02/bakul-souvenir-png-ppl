@@ -28,6 +28,7 @@ enum OrderStatus {
   REFUNDED
   PARTIALLY_REFUNDED
   CHARGEBACK
+  COMPLETED
 }
 
 model Product {

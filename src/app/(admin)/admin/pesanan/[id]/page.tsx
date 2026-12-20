@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { PageHeader } from "@/components/admin/page-header";
+import { OrderStatusActions } from "@/components/admin/order-status-actions";
 import { requireAdmin } from "@/features/auth/dal";
 import { getAdminOrderById } from "@/features/payment/orders";
 import { ORDER_STATUS_LABEL } from "@/features/payment/types";
@@ -42,6 +43,8 @@ export default async function PesananDetailAdminPage({
           </Link>
         }
       />
+
+      <OrderStatusActions orderId={order.id} status={order.status} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <Section title="Pesanan">

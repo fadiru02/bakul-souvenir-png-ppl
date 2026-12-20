@@ -10,6 +10,8 @@ const isProduction =
 
 const serverKey = process.env.MIDTRANS_SERVER_KEY?.trim() ?? "";
 const clientKey = process.env.MIDTRANS_CLIENT_KEY?.trim() ?? "";
+const signatureSecretKey =
+  process.env.MIDTRANS_SIGNATURE_SECRET_KEY?.trim() || serverKey;
 
 export const MIDTRANS_CURRENCY = "IDR";
 
@@ -19,6 +21,17 @@ export function isMidtransConfigured(): boolean {
 
 export function getMidtransServerKey(): string {
   return serverKey;
+}
+
+// Signature Secret Key dipakai untuk verifikasi signature_key notifikasi.
+// Fallback ke server key untuk kompatibilitas akun lama, tapi sebaiknya
+// set MIDTRANS_SIGNATURE_SECRET_KEY secara eksplisit.
+export function getMidtransSignatureSecretKey(): string {
+  return signatureSecretKey;
+}
+
+export function isMidtransProduction(): boolean {
+  return isProduction;
 }
 
 export function midtransSnapScriptUrl(): string {
@@ -87,6 +100,13 @@ function truncate(value: string, max: number): string {
   return value.length <= max ? value : value.slice(0, max);
 }
 
+function formatJakartaTime(date: Date): string {
+  const offsetMs = 7 * 60 * 60 * 1000;
+  const jakarta = new Date(date.getTime() + offsetMs);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${jakarta.getUTCFullYear()}-${pad(jakarta.getUTCMonth() + 1)}-${pad(jakarta.getUTCDate())} ${pad(jakarta.getUTCHours())}:${pad(jakarta.getUTCMinutes())}:${pad(jakarta.getUTCSeconds())} +0700`;
+}
+
 // Buat transaksi Snap. item_details WAJIB berjumlah == gross_amount.
 // Diskon kuantitas dikirim sebagai baris negatif agar total cocok.
 export async function createSnapTransaction(
@@ -135,6 +155,14 @@ export async function createSnapTransaction(
       email: input.customerEmail,
       phone: input.customerPhone,
     },
+    credit_card: {
+      secure: true,
+    },
+    expiry: {
+      start_time: formatJakartaTime(new Date()),
+      duration: 24,
+      unit: "hours",
+    },
     custom_field1: truncate(input.orderNumber, 50),
     custom_field2: first?.customText ? truncate(first.customText, 255) : "",
     metadata: {
@@ -147,4 +175,53 @@ export async function createSnapTransaction(
     token: response.token,
     redirectUrl: response.redirect_url,
   };
+}
+
+export type MidtransStatusResponse = {
+  order_id?: string;
+  status_code?: string;
+  gross_amount?: string;
+  signature_key?: string;
+  transaction_status?: string;
+  fraud_status?: string;
+  transaction_id?: string;
+  payment_type?: string;
+  status_message?: string;
+  [key: string]: unknown;
+};
+
+export async function fetchMidtransTransactionStatus(
+  orderNumber: string,
+): Promise<MidtransStatusResponse> {
+  if (!serverKey) {
+    throw new Error("MIDTRANS_SERVER_KEY belum diatur.");
+  }
+
+  const baseUrl = isProduction
+    ? "https://api.midtrans.com"
+    : "https://api.sandbox.midtrans.com";
+  const auth = Buffer.from(`${serverKey}:`).toString("base64");
+  const response = await fetch(
+    `${baseUrl}/v2/${encodeURIComponent(orderNumber)}/status`,
+    {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Basic ${auth}`,
+      },
+      cache: "no-store",
+    },
+  );
+
+  const body = (await response.json().catch(() => ({}))) as MidtransStatusResponse;
+
+  if (!response.ok) {
+    const message =
+      typeof body.status_message === "string"
+        ? body.status_message
+        : `HTTP ${response.status}`;
+    throw new Error(`Gagal mengambil status Midtrans: ${message}`);
+  }
+
+  return body;
 }

@@ -65,4 +65,5 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   REFUNDED: "Dikembalikan",
   PARTIALLY_REFUNDED: "Dikembalikan sebagian",
   CHARGEBACK: "Chargeback",
+  COMPLETED: "Selesai",
 };
