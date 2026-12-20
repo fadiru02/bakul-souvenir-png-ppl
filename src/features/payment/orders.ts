@@ -130,6 +130,33 @@ export async function markOrderFailed(orderId: string) {
   });
 }
 
+export async function getOrderAccessRecord(
+  orderNumber: string,
+  accessToken: string,
+) {
+  if (!accessToken) {
+    return null;
+  }
+
+  const order = await prisma.order.findUnique({
+    where: { orderNumber },
+    select: {
+      id: true,
+      orderNumber: true,
+      status: true,
+      grossAmount: true,
+      accessToken: true,
+      snapToken: true,
+    },
+  });
+
+  if (!order || order.accessToken !== accessToken) {
+    return null;
+  }
+
+  return order;
+}
+
 export async function getOrderByNumber(
   orderNumber: string,
   accessToken: string,

@@ -76,6 +76,7 @@ export type CreateSnapTransactionInput = {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  finishUrl?: string;
 };
 
 export type SnapTransactionResult = {
@@ -158,6 +159,7 @@ export async function createSnapTransaction(
     credit_card: {
       secure: true,
     },
+    ...(input.finishUrl ? { callbacks: { finish: input.finishUrl } } : {}),
     expiry: {
       start_time: formatJakartaTime(new Date()),
       duration: 24,
@@ -192,17 +194,45 @@ export type MidtransStatusResponse = {
 
 export async function fetchMidtransTransactionStatus(
   orderNumber: string,
+  snapToken?: string | null,
 ): Promise<MidtransStatusResponse> {
   if (!serverKey) {
     throw new Error("MIDTRANS_SERVER_KEY belum diatur.");
   }
 
-  const baseUrl = isProduction
+  const baseApiUrl = isProduction
     ? "https://api.midtrans.com"
     : "https://api.sandbox.midtrans.com";
+  const baseAppUrl = isProduction
+    ? "https://app.midtrans.com"
+    : "https://app.sandbox.midtrans.com";
   const auth = Buffer.from(`${serverKey}:`).toString("base64");
+
+  // Utamakan endpoint status Snap (berbasis snapToken) karena server key dengan
+  // izin terbatas (mis. hanya Snap) bisa ditolak "Access denied" oleh Core API
+  // GET /v2/{order_id}/status. Jika gagal, jatuh ke Core API seperti semula.
+  if (snapToken) {
+    const snapResponse = await fetch(
+      `${baseAppUrl}/snap/v1/transactions/${encodeURIComponent(snapToken)}/status`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Basic ${auth}`,
+        },
+        cache: "no-store",
+      },
+    );
+
+    const snapBody = (await snapResponse.json().catch(() => ({}))) as MidtransStatusResponse;
+
+    if (snapResponse.ok && typeof snapBody.transaction_status === "string") {
+      return snapBody;
+    }
+  }
+
   const response = await fetch(
-    `${baseUrl}/v2/${encodeURIComponent(orderNumber)}/status`,
+    `${baseApiUrl}/v2/${encodeURIComponent(orderNumber)}/status`,
     {
       method: "GET",
       headers: {
